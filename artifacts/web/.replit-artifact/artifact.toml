@@ -1,0 +1,37 @@
+kind = "web"
+previewPath = "/"
+title = "PulseLine"
+description = "PulseLine web app: the existing marketing landing page plus the patient app (multi-step onboarding, home with Pulse Line life timeline, records with AI OCR analysis, family circle, AI voice/text mode), the organization portal (hospitals, clinics, diagnostics, pharmacies; staff management; doctor QR patient scan with AI summaries) and the PulseLine super-admin console (org approvals, test/production mode, server-driven UI, AI observability)."
+version = "1.0.0"
+id = "artifacts/web"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22333
+
+[services.development]
+run = "pnpm --filter @workspace/web run dev"
+
+[services.production]
+
+[services.production.build]
+args = [ "pnpm", "--filter", "@workspace/web", "run", "build" ]
+
+[services.production.build.env]
+NODE_ENV = "production"
+
+[services.production.run]
+args = [ "pnpm", "--filter", "@workspace/web", "run", "start" ]
+
+[services.production.run.env]
+PORT = "22333"
+NODE_ENV = "production"
+
+[services.production.health.startup]
+path = "/"
+
+[services.env]
+PORT = "22333"
+BASE_PATH = "/"

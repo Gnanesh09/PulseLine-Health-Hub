@@ -1,0 +1,119 @@
+# PulseLine
+
+**One line for your whole health story.** PulseLine keeps a person's entire medical history (reports, prescriptions, visits, medicines) on a single timeline called the *Pulse Line*. AI agents read it, keep it up to date, and hand doctors a brief before the patient sits down.
+
+Built for the Scaler hackathon. It runs with **no API keys**: features that need a key show *key not set* and fall back to rules.
+
+---
+
+## Run it (Docker, one command)
+
+```bash
+git clone <this repo> pulseline && cd pulseline
+docker compose up --build
+```
+
+Open **http://localhost:3000**. That's it — Postgres, the API and the web app start together, and demo data is seeded on first boot.
+
+Optional: `cp .env.example .env` and add free keys (Groq, Deepgram, Pinecone) to turn on the AI features, then `docker compose up --build` again.
+
+## Run it without Docker
+
+Requirements: Node 24+, pnpm 10+, a Postgres database (local, or Supabase's connection string).
+
+```bash
+pnpm install
+export DATABASE_URL=postgres://user:pass@localhost:5432/pulseline
+pnpm --filter @workspace/db run push                  # create tables
+PORT=8080 pnpm --filter @workspace/api-server run dev # API on :8080
+API_INTERNAL_URL=http://localhost:8080 PORT=3000 pnpm --filter @workspace/web run dev   # web on :3000
+```
+
+## Try the demo
+
+A fresh database starts in **test mode**: no login needed. Each area opens as a demo persona (switch personas from the *Test mode* drawer on the landing page).
+
+| Area | URL | Demo persona |
+| --- | --- | --- |
+| Patient app | `/app` | Ramesh Kumar, 61, diabetes and hypertension |
+| Caregiver | `/app` (switch persona) | Priya Kumar, his daughter |
+| Hospital portal | `/org` | Sunrise Multispeciality Hospital (admin, and Dr. Meera Iyer) |
+| Platform admin | `/admin` | admin@pulseline.com |
+
+Demo accounts share the password `pulseline123`. The admin password is whatever you set in `PULSELINE_ADMIN_PASSWORD`.
+
+**A 3-minute walkthrough**
+
+1. `/app` — home, today's medicines, AI prompts at the bottom ("Add medicines from your visit?").
+2. `/app/timeline` — the Pulse Line, year by year.
+3. `/app/records` — upload a report or prescription photo; the background agent reads it (OCR), extracts values, flags abnormal results, and puts it on the timeline.
+4. `/app/ai` — ask "What did my last sugar report say?" or say "I have chest pain" to see the safety guardrail. Actions the AI wants to take appear as approval cards.
+5. `/org/scan` — scan or type Ramesh's Pulse ID. A visit opens and an AI brief is generated in the background. Ask the patient's history by text or voice, then close the visit; the summary lands on the patient's timeline.
+6. `/admin` — approve CarePlus Diagnostics, switch modes, edit the app layout (server-driven UI), and inspect every AI run, model fallback and eval score.
+
+## Features
+
+- **Patient app**: onboarding, home, Pulse Line timeline, records with OCR + AI summaries, medicines and schedule, family/caregiver access, Pulse Card (QR), AI chat and voice, care requests triaged before they reach a hospital.
+- **AI quick prompts (nudges)**: short questions and suggestions from the agents; important ones come back if dismissed.
+- **Organizations**: hospitals, clinics, diagnostic centres and pharmacies sign up and are approved by PulseLine. Staff management, QR check-in, AI patient brief, doctor Q&A, closing summaries, care-request inbox ordered by urgency.
+- **Admin console**: test/production mode (stored in the database), organization approvals, users, server-driven UI editor, AI observability (runs, steps, tool calls, tokens, cost, latency, model fallbacks) and evals with an LLM judge.
+- **MCP server**: `POST /api/mcp` exposes the patient's tools to external assistants (Claude Desktop, IDEs). Write tools only create approval requests.
+
+## How the AI works
+
+| Piece | What it does |
+| --- | --- |
+| **LangGraph agents** | Care agent (guard → understand → retrieve → plan → respond), record agent (OCR → extract → index), doctor brief and Q&A, visit closing, evals. |
+| **Groq** | All LLM calls. On a rate limit or error, the call moves to the next model in the pool and the model cools down. The pool is editable in the admin console. |
+| **Guardrails** | Deterministic red-flag rules (chest pain, stroke signs, suicidal thoughts...) run before any model and cannot be overridden by it. |
+| **Human in the loop** | Any tool that writes data becomes an approval card; nothing is changed until the user approves. |
+| **Background worker** | A Postgres-backed job queue (`FOR UPDATE SKIP LOCKED`, retries) runs OCR, briefs, evals and judging without blocking requests. |
+| **RAG** | Pinecone integrated embeddings when `PINECONE_API_KEY` is set; keyword search otherwise. |
+| **Voice** | Deepgram speech-to-text and text-to-speech. |
+| **Observability** | Every run is traced: steps, LLM calls, tool calls, tokens, cost, latency, fallbacks, judge score. |
+
+Without keys, runs are logged as `degraded` with model `rules-engine`, and responses list the missing keys.
+
+## Repository layout
+
+```
+artifacts/
+  api-server/     Express 5 API, LangGraph agents, worker, seed data
+    src/ai/         agents, Groq client with model fallback, guardrails, RAG, tools (MCP), tracer, evals, voice
+    src/routes/     auth, patient, records, ai, org, admin, mcp, system
+    src/services/   auth/session, patient helpers, settings, server-driven UI, serializers
+    src/worker/     job queue + task handlers
+  web/            Next.js 16 app: landing page, /app, /org, /admin (Tailwind + shadcn/ui)
+lib/
+  api-spec/       OpenAPI contract (source of truth for the API)
+  api-client-react/  generated React Query hooks
+  api-zod/        generated Zod validators
+  db/             Drizzle schema (Postgres)
+docs/architecture.md   deeper design notes
+```
+
+The API contract lives in `lib/api-spec/openapi.yaml`. After editing it run `pnpm --filter @workspace/api-spec run codegen`.
+
+## Environment
+
+All variables are optional; see [`.env.example`](.env.example).
+
+| Variable | Used for |
+| --- | --- |
+| `GROQ_API_KEY` | LLM agents, OCR, triage, summaries, evals |
+| `DEEPGRAM_API_KEY` | Voice mode |
+| `PINECONE_API_KEY` | Vector search over records |
+| `PULSELINE_ADMIN_PASSWORD` | Admin login; required to enable production mode |
+| `SESSION_SECRET` | Signs sessions (a dev default is used if unset) |
+| `DATABASE_URL` | Postgres (provided by docker compose) |
+
+## Test mode vs production mode
+
+- **Test mode** (default for a new database): no authentication anywhere, a banner shows it, and each area runs as its demo persona.
+- **Production mode**: real sign-in for every area. It can only be enabled when `PULSELINE_ADMIN_PASSWORD` is set, so the admin can always sign back in.
+
+Switch in `/admin/settings`.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).

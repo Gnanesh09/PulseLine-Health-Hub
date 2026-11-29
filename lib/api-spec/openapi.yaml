@@ -3,20 +3,25 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: PulseLine API — one connected healthcare highway for patients, organizations and the PulseLine admin.
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: auth
+  - name: system
+  - name: ui
+  - name: patient
+  - name: ai
+  - name: org
+  - name: admin
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,7 +29,1182 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ---------------------------------------------------------------- system
+  /system/status:
+    get:
+      operationId: getSystemStatus
+      tags: [system]
+      summary: Public app mode + which external services are configured
+      responses:
+        "200":
+          description: Status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemStatus"
+
+  # ---------------------------------------------------------------- auth
+  /auth/me:
+    get:
+      operationId: getSession
+      tags: [auth]
+      responses:
+        "200":
+          description: Current session (user may be null)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+  /auth/test-personas:
+    get:
+      operationId: listTestPersonas
+      tags: [auth]
+      summary: Demo accounts that can be entered without a password while in test mode
+      responses:
+        "200":
+          description: Personas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TestPersona"
+  /auth/test-login:
+    post:
+      operationId: testLogin
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TestLoginInput"
+      responses:
+        "200":
+          description: Logged in as persona (test mode only)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "403":
+          description: Not in test mode
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /auth/signup/patient:
+    post:
+      operationId: signupPatient
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatientSignupInput"
+      responses:
+        "201":
+          description: Account created, session started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "409":
+          description: Email already used
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /auth/signup/organization:
+    post:
+      operationId: signupOrganization
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrganizationSignupInput"
+      responses:
+        "201":
+          description: Organization registered, pending PulseLine approval
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+        "409":
+          description: Email already used
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ---------------------------------------------------------------- server-driven UI
+  /ui/config/{surface}:
+    get:
+      operationId: getUiConfig
+      tags: [ui]
+      parameters:
+        - $ref: "#/components/parameters/SurfaceParam"
+      responses:
+        "200":
+          description: Server-driven UI config for a surface
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UiConfig"
+
+  # ---------------------------------------------------------------- patient
+  /me/profile:
+    get:
+      operationId: getMyProfile
+      tags: [patient]
+      responses:
+        "200":
+          description: Patient profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PatientProfile"
+    put:
+      operationId: updateMyProfile
+      tags: [patient]
+      summary: Used by every onboarding step and the profile screen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatientProfileUpdate"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PatientProfile"
+  /patient/home:
+    get:
+      operationId: getPatientHome
+      tags: [patient]
+      summary: Aggregated home screen data (greeting, banners, today, family, stats)
+      responses:
+        "200":
+          description: Home summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PatientHome"
+  /patient/schedule:
+    get:
+      operationId: listSchedule
+      tags: [patient]
+      parameters:
+        - name: range
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [today, upcoming, all]
+      responses:
+        "200":
+          description: Schedule items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScheduleItem"
+    post:
+      operationId: createScheduleItem
+      tags: [patient]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleItemInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScheduleItem"
+  /patient/schedule/{id}:
+    patch:
+      operationId: updateScheduleItem
+      tags: [patient]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleItemUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScheduleItem"
+    delete:
+      operationId: deleteScheduleItem
+      tags: [patient]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
+  /patient/timeline:
+    get:
+      operationId: getTimeline
+      tags: [patient]
+      summary: The Pulse Line — chronological life journey of health events
+      parameters:
+        - name: year
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Timeline
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Timeline"
+  /patient/records:
+    get:
+      operationId: listRecords
+      tags: [patient]
+      responses:
+        "200":
+          description: Records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HealthRecord"
+    post:
+      operationId: uploadRecord
+      tags: [patient]
+      summary: Upload a PDF or image. OCR + AI analysis + embedding run asynchronously.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/RecordUploadInput"
+      responses:
+        "201":
+          description: Uploaded, analysis queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthRecord"
+  /patient/records/{id}:
+    get:
+      operationId: getRecord
+      tags: [patient]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthRecord"
+    delete:
+      operationId: deleteRecord
+      tags: [patient]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
+  /patient/records/{id}/reanalyze:
+    post:
+      operationId: reanalyzeRecord
+      tags: [patient]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Re-queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthRecord"
+  /patient/medications:
+    get:
+      operationId: listMedications
+      tags: [patient]
+      responses:
+        "200":
+          description: Medications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Medication"
+    post:
+      operationId: createMedication
+      tags: [patient]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MedicationInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Medication"
+  /patient/medications/{id}:
+    patch:
+      operationId: updateMedication
+      tags: [patient]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MedicationUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Medication"
+    delete:
+      operationId: deleteMedication
+      tags: [patient]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Deleted
+  /patient/family:
+    get:
+      operationId: listFamily
+      tags: [patient]
+      responses:
+        "200":
+          description: Family circle
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FamilyMember"
+    post:
+      operationId: addFamilyMember
+      tags: [patient]
+      summary: Link an existing PulseLine account (by email or PulseLine ID) into the family circle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FamilyMemberInput"
+      responses:
+        "201":
+          description: Linked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyMember"
+        "404":
+          description: No PulseLine account found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /patient/family/{id}:
+    delete:
+      operationId: removeFamilyMember
+      tags: [patient]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Removed
+  /patient/nudges:
+    get:
+      operationId: listNudges
+      tags: [patient]
+      summary: Open AI quick-prompts to show above the bottom nav
+      responses:
+        "200":
+          description: Nudges
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Nudge"
+  /patient/nudges/{id}/respond:
+    post:
+      operationId: respondToNudge
+      tags: [patient]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NudgeResponseInput"
+      responses:
+        "200":
+          description: Updated nudge
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Nudge"
+  /patient/pulse-card:
+    get:
+      operationId: getPulseCard
+      tags: [patient]
+      summary: The patient's PulseLine ID used in the QR code doctors scan
+      responses:
+        "200":
+          description: Pulse card
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PulseCard"
+  /patient/visits:
+    get:
+      operationId: listMyVisits
+      tags: [patient]
+      responses:
+        "200":
+          description: Closed and open hospital visits
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Encounter"
+  /patient/care-requests:
+    get:
+      operationId: listMyCareRequests
+      tags: [patient]
+      responses:
+        "200":
+          description: Care requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CareRequest"
+    post:
+      operationId: createCareRequest
+      tags: [patient]
+      summary: Send a concern to an organization. AI triage runs before it reaches the hospital.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CareRequestInput"
+      responses:
+        "201":
+          description: Created with triage
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CareRequest"
+  /organizations:
+    get:
+      operationId: listOrganizations
+      tags: [patient]
+      summary: Approved organizations a patient can reach
+      parameters:
+        - name: type
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/OrganizationType"
+      responses:
+        "200":
+          description: Organizations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Organization"
+
+  # ---------------------------------------------------------------- AI
+  /ai/chat:
+    post:
+      operationId: aiChat
+      tags: [ai]
+      summary: One agent turn (LangGraph). Works for patients and for doctors (with encounterId).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiChatInput"
+      responses:
+        "200":
+          description: Agent result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiTurn"
+  /ai/voice/turn:
+    post:
+      operationId: aiVoiceTurn
+      tags: [ai]
+      summary: Voice turn — Deepgram speech-to-text, agent graph, Deepgram text-to-speech
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/VoiceTurnInput"
+      responses:
+        "200":
+          description: Agent result with transcript and speech audio
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiTurn"
+  /ai/conversations:
+    get:
+      operationId: listConversations
+      tags: [ai]
+      responses:
+        "200":
+          description: Conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+  /ai/conversations/{id}:
+    get:
+      operationId: getConversation
+      tags: [ai]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Conversation with messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationDetail"
+  /ai/actions:
+    get:
+      operationId: listAgentActions
+      tags: [ai]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/ActionStatus"
+      responses:
+        "200":
+          description: Actions proposed by agents that need human approval
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AgentAction"
+  /ai/actions/{id}/decision:
+    post:
+      operationId: decideAgentAction
+      tags: [ai]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActionDecisionInput"
+      responses:
+        "200":
+          description: Decided (and executed if approved)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentAction"
+  /ai/tasks/{id}:
+    get:
+      operationId: getAgentTask
+      tags: [ai]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Async agent task status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentTask"
+  /ai/tools:
+    get:
+      operationId: listAiTools
+      tags: [ai]
+      summary: MCP-style tool registry the agents can call (also served via JSON-RPC at /api/mcp)
+      responses:
+        "200":
+          description: Tools
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ToolDefinition"
+
+  # ---------------------------------------------------------------- organization
+  /org/me:
+    get:
+      operationId: getMyOrganization
+      tags: [org]
+      responses:
+        "200":
+          description: Organization of the signed-in staff member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+  /org/dashboard:
+    get:
+      operationId: getOrgDashboard
+      tags: [org]
+      responses:
+        "200":
+          description: Dashboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrgDashboard"
+  /org/staff:
+    get:
+      operationId: listStaff
+      tags: [org]
+      responses:
+        "200":
+          description: Staff
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StaffMember"
+    post:
+      operationId: createStaff
+      tags: [org]
+      summary: Org admin creates staff credentials
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StaffInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffMember"
+        "403":
+          description: Only org admins
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /org/staff/{id}:
+    patch:
+      operationId: updateStaff
+      tags: [org]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StaffUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffMember"
+    delete:
+      operationId: deleteStaff
+      tags: [org]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Removed
+  /org/scan:
+    post:
+      operationId: scanPatient
+      tags: [org]
+      summary: Doctor scans a patient's PulseLine QR — opens an encounter and queues the AI summary
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanInput"
+      responses:
+        "201":
+          description: Encounter opened
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Encounter"
+        "404":
+          description: Unknown PulseLine ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /org/encounters:
+    get:
+      operationId: listEncounters
+      tags: [org]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/EncounterStatus"
+      responses:
+        "200":
+          description: Encounters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Encounter"
+  /org/encounters/{id}:
+    get:
+      operationId: getEncounter
+      tags: [org]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Encounter with full patient context and AI summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EncounterDetail"
+    patch:
+      operationId: updateEncounter
+      tags: [org]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EncounterUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Encounter"
+  /org/encounters/{id}/close:
+    post:
+      operationId: closeEncounter
+      tags: [org]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EncounterUpdate"
+      responses:
+        "200":
+          description: Closed and stored on the patient's Pulse Line
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Encounter"
+  /org/encounters/{id}/summary/refresh:
+    post:
+      operationId: refreshEncounterSummary
+      tags: [org]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Summary re-queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Encounter"
+  /org/care-requests:
+    get:
+      operationId: listOrgCareRequests
+      tags: [org]
+      responses:
+        "200":
+          description: Incoming triaged patient requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CareRequest"
+  /org/care-requests/{id}:
+    patch:
+      operationId: updateCareRequest
+      tags: [org]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CareRequestUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CareRequest"
+
+  # ---------------------------------------------------------------- admin
+  /admin/overview:
+    get:
+      operationId: getAdminOverview
+      tags: [admin]
+      responses:
+        "200":
+          description: Platform overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOverview"
+  /admin/organizations:
+    get:
+      operationId: adminListOrganizations
+      tags: [admin]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/OrganizationStatus"
+      responses:
+        "200":
+          description: Organizations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Organization"
+  /admin/organizations/{id}/decision:
+    post:
+      operationId: decideOrganization
+      tags: [admin]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrganizationDecisionInput"
+      responses:
+        "200":
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+  /admin/users:
+    get:
+      operationId: adminListUsers
+      tags: [admin]
+      responses:
+        "200":
+          description: Users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+  /admin/settings:
+    get:
+      operationId: getAdminSettings
+      tags: [admin]
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSettings"
+    put:
+      operationId: updateAdminSettings
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminSettingsUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSettings"
+        "400":
+          description: Invalid (e.g. production mode without admin password)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/ui-configs:
+    get:
+      operationId: adminListUiConfigs
+      tags: [admin]
+      responses:
+        "200":
+          description: All surfaces
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UiConfig"
+  /admin/ui-configs/{surface}:
+    put:
+      operationId: adminUpdateUiConfig
+      tags: [admin]
+      parameters:
+        - $ref: "#/components/parameters/SurfaceParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UiConfigInput"
+      responses:
+        "200":
+          description: Saved (version bumped)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UiConfig"
+  /admin/ai/metrics:
+    get:
+      operationId: getAiMetrics
+      tags: [admin]
+      parameters:
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: AI observability metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiMetrics"
+  /admin/ai/runs:
+    get:
+      operationId: listAiRuns
+      tags: [admin]
+      parameters:
+        - name: agent
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Runs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AiRun"
+  /admin/ai/runs/{id}:
+    get:
+      operationId: getAiRun
+      tags: [admin]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Run with full trace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiRunDetail"
+  /admin/ai/models:
+    get:
+      operationId: listAiModels
+      tags: [admin]
+      summary: Groq model pool with live rate-limit / cooldown state
+      responses:
+        "200":
+          description: Models
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LlmModelStatus"
+  /admin/ai/tasks:
+    get:
+      operationId: adminListAgentTasks
+      tags: [admin]
+      responses:
+        "200":
+          description: Background agent task queue
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AgentTask"
+  /admin/evals:
+    get:
+      operationId: listEvalRuns
+      tags: [admin]
+      responses:
+        "200":
+          description: Eval runs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EvalRun"
+    post:
+      operationId: startEvalRun
+      tags: [admin]
+      summary: Run the golden-set eval suite (async)
+      responses:
+        "202":
+          description: Started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvalRun"
+  /admin/evals/{id}:
+    get:
+      operationId: getEvalRun
+      tags: [admin]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Eval run with cases
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvalRunDetail"
+
 components:
+  parameters:
+    IdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    SurfaceParam:
+      name: surface
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/UiSurface"
   schemas:
     HealthStatus:
       type: object
@@ -33,4 +1213,1121 @@ components:
           type: string
       required:
         - status
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    OkResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
 
+    # ---- enums
+    AppMode:
+      type: string
+      enum: [test, production]
+    UserRole:
+      type: string
+      enum: [patient, org_admin, org_staff, super_admin]
+    OrganizationType:
+      type: string
+      enum: [hospital, clinic, diagnostic, pharmacy]
+    OrganizationStatus:
+      type: string
+      enum: [pending, approved, rejected]
+    UiSurface:
+      type: string
+      enum: [patient_home, patient_nav, org_home]
+    RecordType:
+      type: string
+      enum: [prescription, lab_report, imaging, discharge_summary, insurance, other]
+    RecordStatus:
+      type: string
+      enum: [queued, processing, ready, failed]
+    ScheduleKind:
+      type: string
+      enum: [medication, appointment, test, task, activity]
+    ScheduleStatus:
+      type: string
+      enum: [pending, done, skipped]
+    NudgePriority:
+      type: string
+      enum: [low, normal, high, critical]
+    NudgeStatus:
+      type: string
+      enum: [open, accepted, dismissed, snoozed, answered]
+    ActionStatus:
+      type: string
+      enum: [pending, approved, rejected, executed, failed]
+    EncounterStatus:
+      type: string
+      enum: [open, closed]
+    Urgency:
+      type: string
+      enum: [emergency, urgent, routine, self_care]
+    CareRequestStatus:
+      type: string
+      enum: [new, acknowledged, scheduled, resolved, escalated]
+    TaskStatus:
+      type: string
+      enum: [queued, running, succeeded, failed]
+
+    # ---- system / auth
+    ServiceStatus:
+      type: object
+      required: [name, configured, purpose]
+      properties:
+        name: { type: string }
+        configured: { type: boolean }
+        purpose: { type: string }
+        envVar: { type: string }
+    SystemStatus:
+      type: object
+      required: [mode, version, services]
+      properties:
+        mode: { $ref: "#/components/schemas/AppMode" }
+        version: { type: string }
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceStatus"
+    User:
+      type: object
+      required: [id, email, name, role, createdAt]
+      properties:
+        id: { type: integer }
+        email: { type: string }
+        name: { type: string }
+        phone: { type: ["string", "null"] }
+        role: { $ref: "#/components/schemas/UserRole" }
+        organizationId: { type: ["integer", "null"] }
+        organizationName: { type: ["string", "null"] }
+        staffTitle: { type: ["string", "null"] }
+        active: { type: boolean }
+        onboardingComplete: { type: boolean }
+        pulseId: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+    Session:
+      type: object
+      required: [mode, user, isTestSession]
+      properties:
+        mode: { $ref: "#/components/schemas/AppMode" }
+        user:
+          oneOf:
+            - $ref: "#/components/schemas/User"
+            - type: "null"
+        isTestSession: { type: boolean }
+        token:
+          type: ["string", "null"]
+          description: Bearer token for mobile clients (web uses the httpOnly cookie)
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string }
+        password: { type: string }
+    TestLoginInput:
+      type: object
+      required: [userId]
+      properties:
+        userId: { type: integer }
+    TestPersona:
+      type: object
+      required: [userId, name, role, description]
+      properties:
+        userId: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        role: { $ref: "#/components/schemas/UserRole" }
+        description: { type: string }
+        organizationName: { type: ["string", "null"] }
+    PatientSignupInput:
+      type: object
+      required: [name, email, password]
+      properties:
+        name: { type: string, minLength: 1 }
+        email: { type: string }
+        phone: { type: string }
+        password: { type: string, minLength: 6 }
+    OrganizationSignupInput:
+      type: object
+      required: [organizationName, type, email, phone, adminName, password, city]
+      properties:
+        organizationName: { type: string, minLength: 1 }
+        type: { $ref: "#/components/schemas/OrganizationType" }
+        registrationNumber: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        address: { type: string }
+        city: { type: string }
+        state: { type: string }
+        adminName: { type: string }
+        password: { type: string, minLength: 6 }
+
+    # ---- server driven UI
+    UiSection:
+      type: object
+      required: [id, type, visible, order]
+      properties:
+        id: { type: string }
+        type:
+          type: string
+          description: "Renderer key: sponsor_banner | schedule | family | pulse_line | records_glance | care_requests | quick_actions | stats | encounters | staff"
+        title: { type: ["string", "null"] }
+        visible: { type: boolean }
+        order: { type: integer }
+        props:
+          type: object
+          additionalProperties: true
+    UiNavItem:
+      type: object
+      required: [id, label, icon, route, visible]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        icon: { type: string }
+        route: { type: string }
+        visible: { type: boolean }
+    UiConfig:
+      type: object
+      required: [surface, version, sections, navItems, updatedAt]
+      properties:
+        surface: { $ref: "#/components/schemas/UiSurface" }
+        version: { type: integer }
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/UiSection"
+        navItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/UiNavItem"
+        flags:
+          type: object
+          additionalProperties: true
+        updatedAt: { type: string, format: date-time }
+    UiConfigInput:
+      type: object
+      required: [sections, navItems]
+      properties:
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/UiSection"
+        navItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/UiNavItem"
+        flags:
+          type: object
+          additionalProperties: true
+
+    # ---- patient
+    PatientProfile:
+      type: object
+      required: [userId, pulseId, name, conditions, allergies, onboardingStep, onboardingComplete]
+      properties:
+        userId: { type: integer }
+        pulseId: { type: string }
+        name: { type: string }
+        email: { type: string }
+        phone: { type: ["string", "null"] }
+        dateOfBirth: { type: ["string", "null"], format: date }
+        age: { type: ["integer", "null"] }
+        gender: { type: ["string", "null"] }
+        bloodGroup: { type: ["string", "null"] }
+        heightCm: { type: ["number", "null"] }
+        weightKg: { type: ["number", "null"] }
+        city: { type: ["string", "null"] }
+        state: { type: ["string", "null"] }
+        pincode: { type: ["string", "null"] }
+        language: { type: ["string", "null"] }
+        conditions:
+          type: array
+          items: { type: string }
+        allergies:
+          type: array
+          items: { type: string }
+        hasAllergies: { type: ["boolean", "null"] }
+        emergencyContactName: { type: ["string", "null"] }
+        emergencyContactPhone: { type: ["string", "null"] }
+        preferredOrganizationId: { type: ["integer", "null"] }
+        onboardingStep: { type: integer }
+        onboardingComplete: { type: boolean }
+    PatientProfileUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        phone: { type: string }
+        dateOfBirth: { type: string, format: date }
+        gender: { type: string }
+        bloodGroup: { type: string }
+        heightCm: { type: number }
+        weightKg: { type: number }
+        city: { type: string }
+        state: { type: string }
+        pincode: { type: string }
+        language: { type: string }
+        conditions:
+          type: array
+          items: { type: string }
+        allergies:
+          type: array
+          items: { type: string }
+        hasAllergies: { type: boolean }
+        emergencyContactName: { type: string }
+        emergencyContactPhone: { type: string }
+        preferredOrganizationId: { type: integer }
+        onboardingStep: { type: integer }
+        onboardingComplete: { type: boolean }
+    SponsorBanner:
+      type: object
+      required: [id, title, subtitle, cta, tone]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        subtitle: { type: string }
+        cta: { type: string }
+        href: { type: ["string", "null"] }
+        sponsor: { type: ["string", "null"] }
+        tone: { type: string, description: "rose | amber | sky | mint" }
+    PatientHome:
+      type: object
+      required: [greeting, profile, banners, today, family, stats, openNudges, pendingActions]
+      properties:
+        greeting: { type: string }
+        profile: { $ref: "#/components/schemas/PatientProfile" }
+        banners:
+          type: array
+          items:
+            $ref: "#/components/schemas/SponsorBanner"
+        today:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScheduleItem"
+        family:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyMember"
+        recentEvents:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimelineEvent"
+        stats:
+          $ref: "#/components/schemas/PatientStats"
+        openNudges: { type: integer }
+        pendingActions: { type: integer }
+    PatientStats:
+      type: object
+      required: [records, activeMedications, visits, adherencePercent]
+      properties:
+        records: { type: integer }
+        activeMedications: { type: integer }
+        visits: { type: integer }
+        adherencePercent: { type: integer }
+    ScheduleItem:
+      type: object
+      required: [id, kind, title, dueAt, status, source]
+      properties:
+        id: { type: integer }
+        kind: { $ref: "#/components/schemas/ScheduleKind" }
+        title: { type: string }
+        detail: { type: ["string", "null"] }
+        dueAt: { type: string, format: date-time }
+        status: { $ref: "#/components/schemas/ScheduleStatus" }
+        source: { type: string, description: "user | ai | doctor | medication" }
+        medicationId: { type: ["integer", "null"] }
+    ScheduleItemInput:
+      type: object
+      required: [kind, title, dueAt]
+      properties:
+        kind: { $ref: "#/components/schemas/ScheduleKind" }
+        title: { type: string, minLength: 1 }
+        detail: { type: string }
+        dueAt: { type: string, format: date-time }
+    ScheduleItemUpdate:
+      type: object
+      properties:
+        status: { $ref: "#/components/schemas/ScheduleStatus" }
+        title: { type: string }
+        dueAt: { type: string, format: date-time }
+    TimelineEvent:
+      type: object
+      required: [id, occurredAt, kind, title]
+      properties:
+        id: { type: integer }
+        occurredAt: { type: string, format: date-time }
+        kind:
+          type: string
+          description: "signup | record | visit | medication | diagnosis | lab | care_request | ai_insight | family | milestone"
+        title: { type: string }
+        description: { type: ["string", "null"] }
+        severity: { type: ["string", "null"], description: "info | attention | critical" }
+        refType: { type: ["string", "null"] }
+        refId: { type: ["integer", "null"] }
+        organizationName: { type: ["string", "null"] }
+    TimelineMonth:
+      type: object
+      required: [month, label, events]
+      properties:
+        month: { type: string, description: "YYYY-MM" }
+        label: { type: string }
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimelineEvent"
+    Timeline:
+      type: object
+      required: [years, months, total]
+      properties:
+        years:
+          type: array
+          items: { type: integer }
+        months:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimelineMonth"
+        total: { type: integer }
+    RecordFinding:
+      type: object
+      required: [label, value]
+      properties:
+        label: { type: string }
+        value: { type: string }
+        unit: { type: ["string", "null"] }
+        flag: { type: ["string", "null"], description: "normal | high | low | critical" }
+        referenceRange: { type: ["string", "null"] }
+    HealthRecord:
+      type: object
+      required: [id, title, recordType, status, createdAt, fileName, mimeType]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        recordType: { $ref: "#/components/schemas/RecordType" }
+        status: { $ref: "#/components/schemas/RecordStatus" }
+        fileName: { type: string }
+        mimeType: { type: string }
+        sizeBytes: { type: integer }
+        fileUrl: { type: ["string", "null"] }
+        recordDate: { type: ["string", "null"], format: date }
+        issuer: { type: ["string", "null"] }
+        extractedText: { type: ["string", "null"] }
+        aiSummary: { type: ["string", "null"] }
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecordFinding"
+        medicationsDetected:
+          type: array
+          items: { type: string }
+        tags:
+          type: array
+          items: { type: string }
+        error: { type: ["string", "null"] }
+        taskId: { type: ["integer", "null"] }
+        createdAt: { type: string, format: date-time }
+    RecordUploadInput:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: string
+          format: binary
+        title: { type: string }
+        recordType: { $ref: "#/components/schemas/RecordType" }
+    Medication:
+      type: object
+      required: [id, name, active, times]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        dosage: { type: ["string", "null"] }
+        frequency: { type: ["string", "null"] }
+        times:
+          type: array
+          items: { type: string, description: "HH:mm" }
+        instructions: { type: ["string", "null"] }
+        prescribedBy: { type: ["string", "null"] }
+        startDate: { type: ["string", "null"], format: date }
+        endDate: { type: ["string", "null"], format: date }
+        active: { type: boolean }
+        source: { type: ["string", "null"] }
+    MedicationInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1 }
+        dosage: { type: string }
+        frequency: { type: string }
+        times:
+          type: array
+          items: { type: string }
+        instructions: { type: string }
+        prescribedBy: { type: string }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+    MedicationUpdate:
+      type: object
+      properties:
+        dosage: { type: string }
+        frequency: { type: string }
+        times:
+          type: array
+          items: { type: string }
+        instructions: { type: string }
+        active: { type: boolean }
+    FamilyMember:
+      type: object
+      required: [id, relation, name, pulseId, permission]
+      properties:
+        id: { type: integer }
+        memberUserId: { type: integer }
+        relation: { type: string }
+        name: { type: string }
+        pulseId: { type: string }
+        age: { type: ["integer", "null"] }
+        conditions:
+          type: array
+          items: { type: string }
+        permission: { type: string, description: "view | manage" }
+        isCaregiver: { type: boolean }
+    FamilyMemberInput:
+      type: object
+      required: [identifier, relation]
+      properties:
+        identifier: { type: string, description: "Email or PulseLine ID of an existing account" }
+        relation: { type: string }
+        permission: { type: string }
+    NudgeOption:
+      type: object
+      required: [id, label]
+      properties:
+        id: { type: string }
+        label: { type: string }
+    Nudge:
+      type: object
+      required: [id, title, body, priority, status, kind, createdAt, options]
+      properties:
+        id: { type: integer }
+        kind: { type: string, description: "question | reminder | insight | approval" }
+        title: { type: string }
+        body: { type: string }
+        priority: { $ref: "#/components/schemas/NudgePriority" }
+        status: { $ref: "#/components/schemas/NudgeStatus" }
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/NudgeOption"
+        resurfaceAt: { type: ["string", "null"], format: date-time }
+        answer: { type: ["string", "null"] }
+        sourceAgent: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+    NudgeResponseInput:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [accept, dismiss, answer]
+        optionId: { type: string }
+        answer: { type: string }
+    PulseCard:
+      type: object
+      required: [pulseId, name, qrPayload]
+      properties:
+        pulseId: { type: string }
+        name: { type: string }
+        qrPayload: { type: string }
+        bloodGroup: { type: ["string", "null"] }
+        allergies:
+          type: array
+          items: { type: string }
+        conditions:
+          type: array
+          items: { type: string }
+        emergencyContactName: { type: ["string", "null"] }
+        emergencyContactPhone: { type: ["string", "null"] }
+    TriageResult:
+      type: object
+      required: [urgency, rationale, redFlags, recommendedAction, confidence]
+      properties:
+        urgency: { $ref: "#/components/schemas/Urgency" }
+        rationale: { type: string }
+        redFlags:
+          type: array
+          items: { type: string }
+        recommendedAction: { type: string }
+        specialty: { type: ["string", "null"] }
+        confidence: { type: number }
+        guardrail: { type: ["string", "null"], description: "Deterministic safety rule that fired, if any" }
+    CareRequest:
+      type: object
+      required: [id, message, status, createdAt, patientName]
+      properties:
+        id: { type: integer }
+        patientId: { type: integer }
+        patientName: { type: string }
+        patientPulseId: { type: string }
+        organizationId: { type: ["integer", "null"] }
+        organizationName: { type: ["string", "null"] }
+        message: { type: string }
+        status: { $ref: "#/components/schemas/CareRequestStatus" }
+        triage:
+          oneOf:
+            - $ref: "#/components/schemas/TriageResult"
+            - type: "null"
+        aiBrief: { type: ["string", "null"], description: "AI-written brief for the receiving hospital" }
+        createdAt: { type: string, format: date-time }
+    CareRequestInput:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string, minLength: 1 }
+        organizationId: { type: integer }
+    CareRequestUpdate:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: "#/components/schemas/CareRequestStatus" }
+
+    # ---- AI
+    AiChatInput:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string, minLength: 1 }
+        conversationId: { type: integer }
+        mode:
+          type: string
+          enum: [text, voice]
+        encounterId:
+          type: integer
+          description: When set, a doctor is asking about the encounter's patient
+    VoiceTurnInput:
+      type: object
+      required: [audio]
+      properties:
+        audio:
+          type: string
+          format: binary
+        conversationId: { type: integer }
+        encounterId: { type: integer }
+        speak: { type: boolean }
+    AgentStep:
+      type: object
+      required: [node, label, status]
+      properties:
+        node: { type: string }
+        label: { type: string }
+        status: { type: string, description: "ok | skipped | error" }
+        detail: { type: ["string", "null"] }
+        durationMs: { type: integer }
+        model: { type: ["string", "null"] }
+    ToolCall:
+      type: object
+      required: [tool, status]
+      properties:
+        tool: { type: string }
+        args:
+          type: object
+          additionalProperties: true
+        status: { type: string }
+        resultPreview: { type: ["string", "null"] }
+    AgentAction:
+      type: object
+      required: [id, tool, title, summary, status, risk, createdAt]
+      properties:
+        id: { type: integer }
+        tool: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        args:
+          type: object
+          additionalProperties: true
+        risk: { type: string, description: "low | medium | high" }
+        status: { $ref: "#/components/schemas/ActionStatus" }
+        result: { type: ["string", "null"] }
+        conversationId: { type: ["integer", "null"] }
+        createdAt: { type: string, format: date-time }
+        decidedAt: { type: ["string", "null"], format: date-time }
+    ActionDecisionInput:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [approve, reject]
+    Citation:
+      type: object
+      required: [sourceType, sourceId, title]
+      properties:
+        sourceType: { type: string }
+        sourceId: { type: integer }
+        title: { type: string }
+        snippet: { type: ["string", "null"] }
+        score: { type: ["number", "null"] }
+    AiTurn:
+      type: object
+      required: [conversationId, reply, actions, suggestions, steps, toolCalls, citations, keyMissing]
+      properties:
+        conversationId: { type: integer }
+        runId: { type: ["integer", "null"] }
+        transcript: { type: ["string", "null"] }
+        reply: { type: string }
+        intent: { type: ["string", "null"] }
+        triage:
+          oneOf:
+            - $ref: "#/components/schemas/TriageResult"
+            - type: "null"
+        actions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgentAction"
+        suggestions:
+          type: array
+          items: { type: string }
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgentStep"
+        toolCalls:
+          type: array
+          items:
+            $ref: "#/components/schemas/ToolCall"
+        citations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Citation"
+        audioBase64: { type: ["string", "null"] }
+        audioMime: { type: ["string", "null"] }
+        model: { type: ["string", "null"] }
+        keyMissing:
+          type: array
+          items: { type: string }
+          description: Env vars that were not set and degraded this turn
+    ChatMessage:
+      type: object
+      required: [id, role, content, createdAt]
+      properties:
+        id: { type: integer }
+        role: { type: string, description: "user | assistant" }
+        content: { type: string }
+        meta:
+          type: object
+          additionalProperties: true
+        createdAt: { type: string, format: date-time }
+    Conversation:
+      type: object
+      required: [id, title, channel, updatedAt]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        channel: { type: string, description: "text | voice | doctor" }
+        encounterId: { type: ["integer", "null"] }
+        updatedAt: { type: string, format: date-time }
+    ConversationDetail:
+      type: object
+      required: [conversation, messages]
+      properties:
+        conversation: { $ref: "#/components/schemas/Conversation" }
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+    AgentTask:
+      type: object
+      required: [id, type, status, attempts, createdAt]
+      properties:
+        id: { type: integer }
+        type: { type: string }
+        status: { $ref: "#/components/schemas/TaskStatus" }
+        attempts: { type: integer }
+        error: { type: ["string", "null"] }
+        refType: { type: ["string", "null"] }
+        refId: { type: ["integer", "null"] }
+        runId: { type: ["integer", "null"] }
+        createdAt: { type: string, format: date-time }
+        startedAt: { type: ["string", "null"], format: date-time }
+        finishedAt: { type: ["string", "null"], format: date-time }
+    ToolDefinition:
+      type: object
+      required: [name, description, requiresApproval, inputSchema, audience]
+      properties:
+        name: { type: string }
+        description: { type: string }
+        requiresApproval: { type: boolean }
+        audience: { type: string, description: "patient | doctor | system" }
+        inputSchema:
+          type: object
+          additionalProperties: true
+
+    # ---- organization
+    Organization:
+      type: object
+      required: [id, name, type, status, email, phone, city, createdAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        type: { $ref: "#/components/schemas/OrganizationType" }
+        status: { $ref: "#/components/schemas/OrganizationStatus" }
+        registrationNumber: { type: ["string", "null"] }
+        email: { type: string }
+        phone: { type: string }
+        address: { type: ["string", "null"] }
+        city: { type: string }
+        state: { type: ["string", "null"] }
+        adminName: { type: ["string", "null"] }
+        reviewNote: { type: ["string", "null"] }
+        staffCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+        reviewedAt: { type: ["string", "null"], format: date-time }
+    OrganizationDecisionInput:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [approve, reject]
+        note: { type: string }
+    StaffMember:
+      type: object
+      required: [id, name, email, role, active, createdAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        phone: { type: ["string", "null"] }
+        role:
+          type: string
+          enum: [admin, staff]
+        title: { type: ["string", "null"], description: "doctor | nurse | technician | pharmacist | front_desk" }
+        specialty: { type: ["string", "null"] }
+        active: { type: boolean }
+        encountersHandled: { type: integer }
+        createdAt: { type: string, format: date-time }
+    StaffInput:
+      type: object
+      required: [name, email, password, role]
+      properties:
+        name: { type: string, minLength: 1 }
+        email: { type: string }
+        phone: { type: string }
+        password: { type: string, minLength: 6 }
+        role:
+          type: string
+          enum: [admin, staff]
+        title: { type: string }
+        specialty: { type: string }
+    StaffUpdate:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [admin, staff]
+        title: { type: string }
+        specialty: { type: string }
+        active: { type: boolean }
+        password: { type: string, minLength: 6 }
+    ScanInput:
+      type: object
+      required: [pulseId]
+      properties:
+        pulseId: { type: string, description: "PulseLine ID or the raw QR payload" }
+        reason: { type: string }
+    Encounter:
+      type: object
+      required: [id, status, patientName, patientPulseId, openedAt, summaryStatus]
+      properties:
+        id: { type: integer }
+        status: { $ref: "#/components/schemas/EncounterStatus" }
+        organizationId: { type: integer }
+        organizationName: { type: string }
+        doctorId: { type: ["integer", "null"] }
+        doctorName: { type: ["string", "null"] }
+        patientId: { type: integer }
+        patientName: { type: string }
+        patientPulseId: { type: string }
+        reason: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+        diagnosis: { type: ["string", "null"] }
+        prescriptions:
+          type: array
+          items: { type: string }
+        followUp: { type: ["string", "null"] }
+        summaryStatus: { $ref: "#/components/schemas/TaskStatus" }
+        closingSummary: { type: ["string", "null"] }
+        openedAt: { type: string, format: date-time }
+        closedAt: { type: ["string", "null"], format: date-time }
+    PatientBrief:
+      type: object
+      required: [headline, keyPoints, risks, currentMedications, recentFindings, questionsToAsk, generatedAt]
+      properties:
+        headline: { type: string }
+        keyPoints:
+          type: array
+          items: { type: string }
+        risks:
+          type: array
+          items: { type: string }
+        currentMedications:
+          type: array
+          items: { type: string }
+        recentFindings:
+          type: array
+          items: { type: string }
+        questionsToAsk:
+          type: array
+          items: { type: string }
+        generatedAt: { type: string, format: date-time }
+        model: { type: ["string", "null"] }
+    EncounterDetail:
+      type: object
+      required: [encounter, patient, records, medications, timeline, previousVisits]
+      properties:
+        encounter: { $ref: "#/components/schemas/Encounter" }
+        patient: { $ref: "#/components/schemas/PatientProfile" }
+        brief:
+          oneOf:
+            - $ref: "#/components/schemas/PatientBrief"
+            - type: "null"
+        records:
+          type: array
+          items:
+            $ref: "#/components/schemas/HealthRecord"
+        medications:
+          type: array
+          items:
+            $ref: "#/components/schemas/Medication"
+        timeline:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimelineEvent"
+        previousVisits:
+          type: array
+          items:
+            $ref: "#/components/schemas/Encounter"
+    EncounterUpdate:
+      type: object
+      properties:
+        notes: { type: string }
+        diagnosis: { type: string }
+        prescriptions:
+          type: array
+          items: { type: string }
+        followUp: { type: string }
+    OrgDashboard:
+      type: object
+      required: [organization, openEncounters, todayEncounters, closedThisWeek, pendingCareRequests, staffCount, recentEncounters]
+      properties:
+        organization: { $ref: "#/components/schemas/Organization" }
+        openEncounters: { type: integer }
+        todayEncounters: { type: integer }
+        closedThisWeek: { type: integer }
+        pendingCareRequests: { type: integer }
+        staffCount: { type: integer }
+        recentEncounters:
+          type: array
+          items:
+            $ref: "#/components/schemas/Encounter"
+        urgentCareRequests:
+          type: array
+          items:
+            $ref: "#/components/schemas/CareRequest"
+
+    # ---- admin
+    AdminOverview:
+      type: object
+      required: [mode, patients, organizations, pendingOrganizations, staff, records, encounters, aiRuns24h, aiCost24hUsd, careRequests]
+      properties:
+        mode: { $ref: "#/components/schemas/AppMode" }
+        patients: { type: integer }
+        organizations: { type: integer }
+        pendingOrganizations: { type: integer }
+        staff: { type: integer }
+        records: { type: integer }
+        encounters: { type: integer }
+        careRequests: { type: integer }
+        aiRuns24h: { type: integer }
+        aiCost24hUsd: { type: number }
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceStatus"
+    AdminSettings:
+      type: object
+      required: [mode, adminPasswordConfigured, modelPool, primaryModel, triageGuardrails, autoApproveLowRiskActions, nudgeResurfaceHours]
+      properties:
+        mode: { $ref: "#/components/schemas/AppMode" }
+        adminPasswordConfigured: { type: boolean }
+        modelPool:
+          type: array
+          items: { type: string }
+        primaryModel: { type: string }
+        triageGuardrails: { type: boolean }
+        autoApproveLowRiskActions: { type: boolean }
+        nudgeResurfaceHours: { type: integer }
+        updatedAt: { type: ["string", "null"], format: date-time }
+    AdminSettingsUpdate:
+      type: object
+      properties:
+        mode: { $ref: "#/components/schemas/AppMode" }
+        modelPool:
+          type: array
+          items: { type: string }
+        primaryModel: { type: string }
+        triageGuardrails: { type: boolean }
+        autoApproveLowRiskActions: { type: boolean }
+        nudgeResurfaceHours: { type: integer }
+    AiRun:
+      type: object
+      required: [id, agent, status, model, inputTokens, outputTokens, costUsd, latencyMs, createdAt]
+      properties:
+        id: { type: integer }
+        agent: { type: string }
+        trigger: { type: ["string", "null"] }
+        status: { type: string, description: "ok | error | degraded" }
+        model: { type: string }
+        fallbacks: { type: integer }
+        inputTokens: { type: integer }
+        outputTokens: { type: integer }
+        costUsd: { type: number }
+        latencyMs: { type: integer }
+        userId: { type: ["integer", "null"] }
+        userName: { type: ["string", "null"] }
+        evalScore: { type: ["number", "null"] }
+        safetyFlag: { type: ["string", "null"] }
+        inputPreview: { type: ["string", "null"] }
+        outputPreview: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+    LlmCall:
+      type: object
+      required: [id, model, purpose, status, inputTokens, outputTokens, latencyMs, createdAt]
+      properties:
+        id: { type: integer }
+        model: { type: string }
+        purpose: { type: string }
+        status: { type: string, description: "ok | rate_limited | error" }
+        inputTokens: { type: integer }
+        outputTokens: { type: integer }
+        costUsd: { type: number }
+        latencyMs: { type: integer }
+        error: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+    AiRunDetail:
+      type: object
+      required: [run, steps, llmCalls, toolCalls]
+      properties:
+        run: { $ref: "#/components/schemas/AiRun" }
+        input: { type: ["string", "null"] }
+        output: { type: ["string", "null"] }
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgentStep"
+        llmCalls:
+          type: array
+          items:
+            $ref: "#/components/schemas/LlmCall"
+        toolCalls:
+          type: array
+          items:
+            $ref: "#/components/schemas/ToolCall"
+        evals:
+          type: object
+          additionalProperties: true
+    MetricPoint:
+      type: object
+      required: [date, runs, costUsd, errors, avgLatencyMs]
+      properties:
+        date: { type: string }
+        runs: { type: integer }
+        costUsd: { type: number }
+        errors: { type: integer }
+        avgLatencyMs: { type: integer }
+    MetricBreakdown:
+      type: object
+      required: [key, runs, costUsd, avgLatencyMs, errorRate]
+      properties:
+        key: { type: string }
+        runs: { type: integer }
+        costUsd: { type: number }
+        avgLatencyMs: { type: integer }
+        errorRate: { type: number }
+        avgEvalScore: { type: ["number", "null"] }
+    AiMetrics:
+      type: object
+      required: [totalRuns, totalCostUsd, totalTokens, avgLatencyMs, p95LatencyMs, errorRate, rateLimitFallbacks, avgEvalScore, series, byAgent, byModel]
+      properties:
+        totalRuns: { type: integer }
+        totalCostUsd: { type: number }
+        totalTokens: { type: integer }
+        avgLatencyMs: { type: integer }
+        p95LatencyMs: { type: integer }
+        errorRate: { type: number }
+        rateLimitFallbacks: { type: integer }
+        avgEvalScore: { type: ["number", "null"] }
+        emergencyEscalations: { type: integer }
+        series:
+          type: array
+          items:
+            $ref: "#/components/schemas/MetricPoint"
+        byAgent:
+          type: array
+          items:
+            $ref: "#/components/schemas/MetricBreakdown"
+        byModel:
+          type: array
+          items:
+            $ref: "#/components/schemas/MetricBreakdown"
+    LlmModelStatus:
+      type: object
+      required: [id, tier, available, inPool]
+      properties:
+        id: { type: string }
+        tier: { type: string, description: "primary | fast | reasoning | vision" }
+        available: { type: boolean }
+        inPool: { type: boolean }
+        cooldownUntil: { type: ["string", "null"], format: date-time }
+        lastError: { type: ["string", "null"] }
+        calls24h: { type: integer }
+        rateLimited24h: { type: integer }
+        inputPricePerM: { type: number }
+        outputPricePerM: { type: number }
+    EvalRun:
+      type: object
+      required: [id, status, totalCases, passedCases, createdAt]
+      properties:
+        id: { type: integer }
+        status: { $ref: "#/components/schemas/TaskStatus" }
+        suite: { type: string }
+        totalCases: { type: integer }
+        passedCases: { type: integer }
+        avgScore: { type: ["number", "null"] }
+        safetyPassRate: { type: ["number", "null"] }
+        costUsd: { type: ["number", "null"] }
+        createdAt: { type: string, format: date-time }
+        finishedAt: { type: ["string", "null"], format: date-time }
+    EvalCaseResult:
+      type: object
+      required: [id, name, category, passed, score]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        category: { type: string, description: "triage_safety | grounding | extraction | refusal | tool_use" }
+        input: { type: string }
+        expected: { type: string }
+        actual: { type: ["string", "null"] }
+        passed: { type: boolean }
+        score: { type: number }
+        judgeNotes: { type: ["string", "null"] }
+    EvalRunDetail:
+      type: object
+      required: [run, cases]
+      properties:
+        run: { $ref: "#/components/schemas/EvalRun" }
+        cases:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvalCaseResult"

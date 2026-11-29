@@ -1,0 +1,62 @@
+# PulseLine — full stack in one command, no keys required:
+#
+#   docker compose up --build
+#   open http://localhost:3000
+#
+# Optional keys (Groq, Deepgram, Pinecone, admin password) are read from a
+# `.env` file next to this one if it exists — copy .env.example to start.
+# Without them the app runs fully, and AI features show "key not set".
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: pulseline
+      POSTGRES_PASSWORD: pulseline
+      POSTGRES_DB: pulseline
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pulseline -d pulseline"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      target: api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://pulseline:pulseline@db:5432/pulseline
+      PORT: "8080"
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      PULSELINE_ADMIN_PASSWORD: ${PULSELINE_ADMIN_PASSWORD:-}
+      PULSELINE_DEFAULT_MODE: ${PULSELINE_DEFAULT_MODE:-test}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
+      PINECONE_API_KEY: ${PINECONE_API_KEY:-}
+      PINECONE_INDEX: ${PINECONE_INDEX:-pulseline-records}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:8080/api/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        API_INTERNAL_URL: http://api:8080
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:
