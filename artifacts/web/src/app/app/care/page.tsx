@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { EmptyState, ErrorState, PillButton, Shimmer, errMsg } from "@/components/patient/kit";
 import { TriageCard, UrgencyBadge } from "@/components/ai/parts";
+import { MyAppointments, NearbyHospitals } from "@/components/patient/hospitals";
 
 function RequestCard({ r }: { r: CareRequest }) {
   const [open, setOpen] = useState(false);
@@ -74,7 +75,7 @@ export default function CarePage() {
   const [message, setMessage] = useState("");
   const [orgId, setOrgId] = useState<number | undefined>(undefined);
   const [result, setResult] = useState<CareRequest | null>(null);
-  const [tab, setTab] = useState<"requests" | "visits">("requests");
+  const [tab, setTab] = useState<"requests" | "visits" | "appointments">("requests");
   const orgs = useListOrganizations();
   const reqs = useListMyCareRequests();
   const visits = useListMyVisits();
@@ -123,16 +124,26 @@ export default function CarePage() {
         )}
       </AnimatePresence>
 
+      <section className="space-y-2" data-testid="section-nearby">
+        <div className="px-1">
+          <h2 className="font-domine text-[20px] font-bold leading-tight">Hospitals near you</h2>
+          <p className="text-[12.5px] text-muted-foreground">Call, get directions, or book a visit.</p>
+        </div>
+        <NearbyHospitals limit={5} />
+      </section>
+
       <div className="flex rounded-full bg-[#f4e9e2] p-1">
-        {(["requests", "visits"] as const).map((t) => (
+        {(["requests", "appointments", "visits"] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} className="relative flex-1 rounded-full py-2 text-[13px] font-medium" data-testid={`tab-${t}`}>
             {tab === t && <motion.span layoutId="care-tab" className="absolute inset-0 rounded-full bg-white shadow-sm" />}
-            <span className={cn("relative", tab === t ? "text-[#c4281a]" : "text-[#7d7177]")}>{t === "requests" ? "My requests" : "Hospital visits"}</span>
+            <span className={cn("relative", tab === t ? "text-[#c4281a]" : "text-[#7d7177]")}>{t === "requests" ? "My requests" : t === "appointments" ? "Booked" : "Hospital visits"}</span>
           </button>
         ))}
       </div>
 
-      {tab === "requests" ? (
+      {tab === "appointments" ? (
+        <MyAppointments />
+      ) : tab === "requests" ? (
         reqs.isLoading ? <Shimmer className="h-24" /> : reqs.isError ? <ErrorState onRetry={() => reqs.refetch()} /> : !reqs.data?.length
           ? <EmptyState icon={HeartPulse} title="No requests yet" body="When something worries you, write it above. Help is a message away." />
           : <div className="space-y-2.5">{reqs.data.map((r) => <RequestCard key={r.id} r={r} />)}</div>

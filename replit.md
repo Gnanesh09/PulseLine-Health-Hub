@@ -35,10 +35,13 @@ A "one-line healthcare highway": a patient's whole health history on one timelin
 - Without keys, AI degrades to rules (`degraded` runs, model `rules-engine`, `keyMissing` in responses). Never fake ai_runs.
 - Write tools always need human approval (`agent_actions`), including over MCP.
 - Async AI = synchronous POST + polling `agent_tasks`; no SSE.
+- Emergency SOS: the patient's own SOS dispatches immediately (the AI's `raise_emergency` tool still needs approval). Offers go to 3 nearest open hospitals in parallel, 120 s each, first accept wins; a 3 s sweeper rolls expired offers over. Triage > 9 s counts as an emergency.
+- All emergency state changes take a per-emergency advisory lock; notifications are sent after commit. Voice notes are accepted only if their bytes are a known audio format and are served with nosniff + sandbox CSP.
+- Realtime: in-memory WebSocket hub at `/api/realtime` (single API process only); every screen also polls, so a lost socket only adds delay. Next rewrites proxy the WS upgrade in Docker.
 
 ## Product
 
-Patient app (onboarding, home, nudges, Pulse Line, records OCR, meds, family, Pulse Card QR, AI chat/voice with approvals, triaged care requests); organization portal (approval-gated signup, staff, QR scan → AI brief → Q&A → close visit, care inbox); admin console (approvals, mode, server-driven UI, AI observability, evals).
+Patient app (onboarding, home, nudges, Pulse Line, records OCR, meds, family, Pulse Card QR, AI chat/voice with approvals, triaged care requests); organization portal (approval-gated signup, staff, QR scan → AI brief → Q&A → close visit, care inbox, emergency alarm + appointments); emergency SOS with nearby hospitals and booking; admin console (approvals, mode, server-driven UI, AI observability, evals).
 
 ## User preferences
 
@@ -51,5 +54,7 @@ Patient app (onboarding, home, nudges, Pulse Line, records OCR, meds, family, Pu
 
 - The records router must be mounted before the patient router (file route allows doctors/family).
 - LangGraph node names must not equal state keys (throws at graph build).
+- The hospital network seed (`ensureHospitalNetwork`) runs on every API boot and is idempotent; desk logins are `desk@<slug>.demo`.
+- Hospital alarm audio needs a user click first (browser autoplay rules); the portal shows an "enable sound" button until then.
 - Next.js rewrites are baked at build time: Docker passes `API_INTERNAL_URL` as a build arg.
 - `next.config.ts` `allowedDevOrigins` must include `127.0.0.1`, or the dev client never hydrates in screenshots.

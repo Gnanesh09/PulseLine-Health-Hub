@@ -8,6 +8,7 @@ import aiRouter from "./ai";
 import orgRouter, { directoryRouter } from "./org";
 import adminRouter from "./admin";
 import mcpRouter from "./mcp";
+import emergencyRouter from "./emergency";
 
 const router: IRouter = Router();
 
@@ -20,6 +21,7 @@ router.use(recordsRouter);
 router.use(patientRouter);
 router.use(aiRouter);
 router.use(orgRouter);
+router.use(emergencyRouter);
 router.use(adminRouter);
 router.use(mcpRouter);
 

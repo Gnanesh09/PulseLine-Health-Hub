@@ -33,6 +33,11 @@ export const organizationsTable = pgTable("organizations", {
   city: text("city").notNull(),
   state: text("state"),
   adminName: text("admin_name"),
+  latitude: real("latitude"),
+  longitude: real("longitude"),
+  open24x7: boolean("open_24x7").notNull().default(false),
+  opensAt: text("opens_at"), // "HH:mm" in Asia/Kolkata, null when open24x7
+  closesAt: text("closes_at"),
   reviewNote: text("review_note"),
   reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -80,6 +85,9 @@ export const patientProfilesTable = pgTable("patient_profiles", {
   emergencyContactName: text("emergency_contact_name"),
   emergencyContactPhone: text("emergency_contact_phone"),
   preferredOrganizationId: integer("preferred_organization_id"),
+  lastLatitude: real("last_latitude"),
+  lastLongitude: real("last_longitude"),
+  locationUpdatedAt: timestamp("location_updated_at", { withTimezone: true }),
   onboardingStep: integer("onboarding_step").notNull().default(0),
   onboardingComplete: boolean("onboarding_complete").notNull().default(false),
 });

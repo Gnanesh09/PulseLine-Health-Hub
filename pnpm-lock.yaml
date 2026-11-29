@@ -178,10 +178,10 @@ importers:
     dependencies:
       '@langchain/core':
         specifier: ^1.5.1
-        version: 1.5.1
+        version: 1.5.1(ws@8.23.1)
       '@langchain/langgraph':
         specifier: ^1.7.5
-        version: 1.7.5(@langchain/core@1.5.1)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)(zod@4.6.7)
+        version: 1.7.5(@langchain/core@1.5.1(ws@8.23.1))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)(zod@4.6.7)
       '@pinecone-database/pinecone':
         specifier: ^9.2.0
         version: 9.2.0
@@ -221,6 +221,9 @@ importers:
       unpdf:
         specifier: ^2.2.3
         version: 2.2.3
+      ws:
+        specifier: ^8.23.1
+        version: 8.23.1
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -243,6 +246,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 25.9.9
+      '@types/ws':
+        specifier: ^8.18.2
+        version: 8.18.2
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -2157,6 +2163,9 @@ packages:
   '@types/serve-static@2.2.0':
     resolution: {integrity: sha512-8mam4H1NHLtu7nmtalF7eyBH14QyOASmcxHhSfEoRyr0nP/YdoesEtU+uSRvMe96TW/HPTtkoKqQLl53N7UXMQ==}
 
+  '@types/ws@8.18.2':
+    resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
+
   '@vitejs/plugin-react@5.2.0':
     resolution: {integrity: sha512-YmKkfhOAi3wsB1PhJq5Scj3GXMn3WvtQ/JC0xoopuHoXSdmtdStOpFrYaT1kie2YgFBcIe64ROzMYRjCrYOdYw==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -3720,6 +3729,18 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
   xtend@4.0.2:
     resolution: {integrity: sha512-LKYU1iAXJXUgAXn9URjiu+MWhyUXHsvfp7mcuYm9dSUKK0/CjtrUwFAxD82/mCWbtLsGjFIad0wIsod4zrTAEQ==}
     engines: {node: '>=0.4'}
@@ -4039,12 +4060,12 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@langchain/core@1.5.1':
+  '@langchain/core@1.5.1(ws@8.23.1)':
     dependencies:
       '@cfworker/json-schema': 4.1.6
       '@standard-schema/spec': 1.1.0
       js-tiktoken: 1.0.21
-      langsmith: 0.14.0
+      langsmith: 0.14.0(ws@8.23.1)
       mustache: 4.2.0
       p-queue: 6.6.2
       zod: 4.6.7
@@ -4055,13 +4076,13 @@ snapshots:
       - openai
       - ws
 
-  '@langchain/langgraph-checkpoint@1.2.3(@langchain/core@1.5.1)':
+  '@langchain/langgraph-checkpoint@1.2.3(@langchain/core@1.5.1(ws@8.23.1))':
     dependencies:
-      '@langchain/core': 1.5.1
+      '@langchain/core': 1.5.1(ws@8.23.1)
 
-  '@langchain/langgraph-sdk@1.17.0(@langchain/core@1.5.1)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)':
+  '@langchain/langgraph-sdk@1.17.0(@langchain/core@1.5.1(ws@8.23.1))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)':
     dependencies:
-      '@langchain/core': 1.5.1
+      '@langchain/core': 1.5.1(ws@8.23.1)
       '@langchain/protocol': 0.0.21
       '@types/json-schema': 7.0.15
       p-queue: 9.3.5
@@ -4070,11 +4091,11 @@ snapshots:
       react: 19.1.0
       react-dom: 19.1.0(react@19.1.0)
 
-  '@langchain/langgraph@1.7.5(@langchain/core@1.5.1)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)(zod@4.6.7)':
+  '@langchain/langgraph@1.7.5(@langchain/core@1.5.1(ws@8.23.1))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)(zod@4.6.7)':
     dependencies:
-      '@langchain/core': 1.5.1
-      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.5.1)
-      '@langchain/langgraph-sdk': 1.17.0(@langchain/core@1.5.1)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+      '@langchain/core': 1.5.1(ws@8.23.1)
+      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.5.1(ws@8.23.1))
+      '@langchain/langgraph-sdk': 1.17.0(@langchain/core@1.5.1(ws@8.23.1))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@langchain/protocol': 0.0.21
       '@standard-schema/spec': 1.1.0
       zod: 4.6.7
@@ -5174,6 +5195,10 @@ snapshots:
       '@types/http-errors': 2.0.5
       '@types/node': 25.9.9
 
+  '@types/ws@8.18.2':
+    dependencies:
+      '@types/node': 25.9.9
+
   '@vitejs/plugin-react@5.2.0(vite@7.3.7(@types/node@25.9.9)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15)(yaml@2.9.1))':
     dependencies:
       '@babel/core': 7.29.7
@@ -5747,9 +5772,11 @@ snapshots:
       jwa: 2.0.1
       safe-buffer: 5.2.1
 
-  langsmith@0.14.0:
+  langsmith@0.14.0(ws@8.23.1):
     dependencies:
       p-queue: 6.6.2
+    optionalDependencies:
+      ws: 8.23.1
 
   lightningcss-linux-x64-gnu@1.32.0:
     optional: true
@@ -6578,6 +6605,8 @@ snapshots:
       isexe: 2.0.0
 
   wrappy@1.0.2: {}
+
+  ws@8.23.1: {}
 
   xtend@4.0.2: {}
 

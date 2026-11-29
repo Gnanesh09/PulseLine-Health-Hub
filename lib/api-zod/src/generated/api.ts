@@ -882,6 +882,427 @@ export const CreateCareRequestResponse = zod.object({
 
 
 /**
+ * @summary Save the patient's current location (browser geolocation) for nearby search and SOS
+ */
+export const UpdateMyLocationBody = zod.object({
+  "latitude": zod.number(),
+  "longitude": zod.number()
+})
+
+export const UpdateMyLocationResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
+ * @summary Approved hospitals and clinics nearest the patient
+ */
+export const ListNearbyHospitalsQueryParams = zod.object({
+  "latitude": zod.coerce.number().optional(),
+  "longitude": zod.coerce.number().optional(),
+  "type": zod.enum(['hospital', 'clinic']).optional()
+})
+
+export const ListNearbyHospitalsResponse = zod.object({
+  "locationSource": zod.enum(['gps', 'profile', 'city', 'none']),
+  "hospitals": zod.array(zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "type": zod.string(),
+  "address": zod.string().nullish(),
+  "city": zod.string(),
+  "phone": zod.string(),
+  "distanceKm": zod.number().nullish(),
+  "openNow": zod.boolean(),
+  "open24x7": zod.boolean(),
+  "hours": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "directionsUrl": zod.string()
+}))
+})
+
+
+export const GetHospitalSlotsParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const GetHospitalSlotsResponse = zod.object({
+  "organizationId": zod.int(),
+  "organizationName": zod.string(),
+  "days": zod.array(zod.object({
+  "date": zod.coerce.date(),
+  "slots": zod.array(zod.object({
+  "startsAt": zod.coerce.date(),
+  "available": zod.boolean()
+}))
+}))
+})
+
+
+export const ListMyAppointmentsResponseItem = zod.object({
+  "id": zod.int(),
+  "organizationId": zod.int(),
+  "organizationName": zod.string(),
+  "organizationPhone": zod.string().nullish(),
+  "patientId": zod.int(),
+  "patientName": zod.string(),
+  "patientPhone": zod.string().nullish(),
+  "patientPulseId": zod.string().nullish(),
+  "startsAt": zod.coerce.date(),
+  "reason": zod.string().nullish(),
+  "status": zod.enum(['requested', 'confirmed', 'declined', 'cancelled']),
+  "note": zod.string().nullish(),
+  "source": zod.string(),
+  "decidedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+export const ListMyAppointmentsResponse = zod.array(ListMyAppointmentsResponseItem)
+
+
+export const requestAppointmentBodyReasonMax = 300;
+
+
+
+export const RequestAppointmentBody = zod.object({
+  "organizationId": zod.int(),
+  "startsAt": zod.coerce.date(),
+  "reason": zod.string().max(requestAppointmentBodyReasonMax).optional()
+})
+
+export const RequestAppointmentResponse = zod.object({
+  "id": zod.int(),
+  "organizationId": zod.int(),
+  "organizationName": zod.string(),
+  "organizationPhone": zod.string().nullish(),
+  "patientId": zod.int(),
+  "patientName": zod.string(),
+  "patientPhone": zod.string().nullish(),
+  "patientPulseId": zod.string().nullish(),
+  "startsAt": zod.coerce.date(),
+  "reason": zod.string().nullish(),
+  "status": zod.enum(['requested', 'confirmed', 'declined', 'cancelled']),
+  "note": zod.string().nullish(),
+  "source": zod.string(),
+  "decidedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+export const CancelMyAppointmentParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const CancelMyAppointmentResponse = zod.object({
+  "id": zod.int(),
+  "organizationId": zod.int(),
+  "organizationName": zod.string(),
+  "organizationPhone": zod.string().nullish(),
+  "patientId": zod.int(),
+  "patientName": zod.string(),
+  "patientPhone": zod.string().nullish(),
+  "patientPulseId": zod.string().nullish(),
+  "startsAt": zod.coerce.date(),
+  "reason": zod.string().nullish(),
+  "status": zod.enum(['requested', 'confirmed', 'declined', 'cancelled']),
+  "note": zod.string().nullish(),
+  "source": zod.string(),
+  "decidedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Hold-for-help. Voice note and/or text; triaged, then dispatched to nearby hospitals if serious.
+ */
+export const RaiseSosBody = zod.object({
+  "audio": zod.instanceof(Blob).optional(),
+  "text": zod.string().optional(),
+  "latitude": zod.number().optional(),
+  "longitude": zod.number().optional()
+})
+
+export const RaiseSosResponse = zod.object({
+  "emergency": zod.object({
+  "id": zod.int(),
+  "status": zod.enum(['triaged', 'dispatching', 'accepted', 'unanswered', 'cancelled', 'resolved']),
+  "source": zod.string(),
+  "transcript": zod.string().nullish(),
+  "triage": zod.union([zod.object({
+  "urgency": zod.enum(['emergency', 'urgent', 'routine', 'self_care']),
+  "rationale": zod.string(),
+  "redFlags": zod.array(zod.string()),
+  "recommendedAction": zod.string(),
+  "specialty": zod.string().nullish(),
+  "confidence": zod.number(),
+  "guardrail": zod.string().nullish().describe('Deterministic safety rule that fired, if any')
+}),zod.null()]).optional(),
+  "hasAudio": zod.boolean(),
+  "careRequestId": zod.int().nullish(),
+  "location": zod.union([zod.object({
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "source": zod.string(),
+  "mapsUrl": zod.string().optional()
+}),zod.null()]).optional(),
+  "pendingCount": zod.int(),
+  "contactedCount": zod.int(),
+  "offers": zod.array(zod.object({
+  "organizationId": zod.int(),
+  "organizationName": zod.string(),
+  "distanceKm": zod.number().nullish(),
+  "status": zod.enum(['pending', 'accepted', 'declined', 'expired', 'withdrawn']),
+  "expiresAt": zod.coerce.date()
+})),
+  "acceptedHospital": zod.union([zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "type": zod.string(),
+  "address": zod.string().nullish(),
+  "city": zod.string(),
+  "phone": zod.string(),
+  "distanceKm": zod.number().nullish(),
+  "openNow": zod.boolean(),
+  "open24x7": zod.boolean(),
+  "hours": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "directionsUrl": zod.string()
+}),zod.null()]).optional(),
+  "acceptedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "closedAt": zod.coerce.date().nullish()
+}),
+  "transcript": zod.string().nullish(),
+  "keyMissing": zod.array(zod.string())
+})
+
+
+export const ListMyEmergenciesResponseItem = zod.object({
+  "id": zod.int(),
+  "status": zod.enum(['triaged', 'dispatching', 'accepted', 'unanswered', 'cancelled', 'resolved']),
+  "source": zod.string(),
+  "transcript": zod.string().nullish(),
+  "triage": zod.union([zod.object({
+  "urgency": zod.enum(['emergency', 'urgent', 'routine', 'self_care']),
+  "rationale": zod.string(),
+  "redFlags": zod.array(zod.string()),
+  "recommendedAction": zod.string(),
+  "specialty": zod.string().nullish(),
+  "confidence": zod.number(),
+  "guardrail": zod.string().nullish().describe('Deterministic safety rule that fired, if any')
+}),zod.null()]).optional(),
+  "hasAudio": zod.boolean(),
+  "careRequestId": zod.int().nullish(),
+  "location": zod.union([zod.object({
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "source": zod.string(),
+  "mapsUrl": zod.string().optional()
+}),zod.null()]).optional(),
+  "pendingCount": zod.int(),
+  "contactedCount": zod.int(),
+  "offers": zod.array(zod.object({
+  "organizationId": zod.int(),
+  "organizationName": zod.string(),
+  "distanceKm": zod.number().nullish(),
+  "status": zod.enum(['pending', 'accepted', 'declined', 'expired', 'withdrawn']),
+  "expiresAt": zod.coerce.date()
+})),
+  "acceptedHospital": zod.union([zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "type": zod.string(),
+  "address": zod.string().nullish(),
+  "city": zod.string(),
+  "phone": zod.string(),
+  "distanceKm": zod.number().nullish(),
+  "openNow": zod.boolean(),
+  "open24x7": zod.boolean(),
+  "hours": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "directionsUrl": zod.string()
+}),zod.null()]).optional(),
+  "acceptedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "closedAt": zod.coerce.date().nullish()
+})
+export const ListMyEmergenciesResponse = zod.array(ListMyEmergenciesResponseItem)
+
+
+export const GetMyEmergencyParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const GetMyEmergencyResponse = zod.object({
+  "id": zod.int(),
+  "status": zod.enum(['triaged', 'dispatching', 'accepted', 'unanswered', 'cancelled', 'resolved']),
+  "source": zod.string(),
+  "transcript": zod.string().nullish(),
+  "triage": zod.union([zod.object({
+  "urgency": zod.enum(['emergency', 'urgent', 'routine', 'self_care']),
+  "rationale": zod.string(),
+  "redFlags": zod.array(zod.string()),
+  "recommendedAction": zod.string(),
+  "specialty": zod.string().nullish(),
+  "confidence": zod.number(),
+  "guardrail": zod.string().nullish().describe('Deterministic safety rule that fired, if any')
+}),zod.null()]).optional(),
+  "hasAudio": zod.boolean(),
+  "careRequestId": zod.int().nullish(),
+  "location": zod.union([zod.object({
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "source": zod.string(),
+  "mapsUrl": zod.string().optional()
+}),zod.null()]).optional(),
+  "pendingCount": zod.int(),
+  "contactedCount": zod.int(),
+  "offers": zod.array(zod.object({
+  "organizationId": zod.int(),
+  "organizationName": zod.string(),
+  "distanceKm": zod.number().nullish(),
+  "status": zod.enum(['pending', 'accepted', 'declined', 'expired', 'withdrawn']),
+  "expiresAt": zod.coerce.date()
+})),
+  "acceptedHospital": zod.union([zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "type": zod.string(),
+  "address": zod.string().nullish(),
+  "city": zod.string(),
+  "phone": zod.string(),
+  "distanceKm": zod.number().nullish(),
+  "openNow": zod.boolean(),
+  "open24x7": zod.boolean(),
+  "hours": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "directionsUrl": zod.string()
+}),zod.null()]).optional(),
+  "acceptedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "closedAt": zod.coerce.date().nullish()
+})
+
+
+export const CancelMyEmergencyParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const CancelMyEmergencyResponse = zod.object({
+  "id": zod.int(),
+  "status": zod.enum(['triaged', 'dispatching', 'accepted', 'unanswered', 'cancelled', 'resolved']),
+  "source": zod.string(),
+  "transcript": zod.string().nullish(),
+  "triage": zod.union([zod.object({
+  "urgency": zod.enum(['emergency', 'urgent', 'routine', 'self_care']),
+  "rationale": zod.string(),
+  "redFlags": zod.array(zod.string()),
+  "recommendedAction": zod.string(),
+  "specialty": zod.string().nullish(),
+  "confidence": zod.number(),
+  "guardrail": zod.string().nullish().describe('Deterministic safety rule that fired, if any')
+}),zod.null()]).optional(),
+  "hasAudio": zod.boolean(),
+  "careRequestId": zod.int().nullish(),
+  "location": zod.union([zod.object({
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "source": zod.string(),
+  "mapsUrl": zod.string().optional()
+}),zod.null()]).optional(),
+  "pendingCount": zod.int(),
+  "contactedCount": zod.int(),
+  "offers": zod.array(zod.object({
+  "organizationId": zod.int(),
+  "organizationName": zod.string(),
+  "distanceKm": zod.number().nullish(),
+  "status": zod.enum(['pending', 'accepted', 'declined', 'expired', 'withdrawn']),
+  "expiresAt": zod.coerce.date()
+})),
+  "acceptedHospital": zod.union([zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "type": zod.string(),
+  "address": zod.string().nullish(),
+  "city": zod.string(),
+  "phone": zod.string(),
+  "distanceKm": zod.number().nullish(),
+  "openNow": zod.boolean(),
+  "open24x7": zod.boolean(),
+  "hours": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "directionsUrl": zod.string()
+}),zod.null()]).optional(),
+  "acceptedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "closedAt": zod.coerce.date().nullish()
+})
+
+
+/**
+ * @summary The patient says it is an emergency; alert hospitals even though triage judged it non-urgent
+ */
+export const DispatchMyEmergencyParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DispatchMyEmergencyResponse = zod.object({
+  "id": zod.int(),
+  "status": zod.enum(['triaged', 'dispatching', 'accepted', 'unanswered', 'cancelled', 'resolved']),
+  "source": zod.string(),
+  "transcript": zod.string().nullish(),
+  "triage": zod.union([zod.object({
+  "urgency": zod.enum(['emergency', 'urgent', 'routine', 'self_care']),
+  "rationale": zod.string(),
+  "redFlags": zod.array(zod.string()),
+  "recommendedAction": zod.string(),
+  "specialty": zod.string().nullish(),
+  "confidence": zod.number(),
+  "guardrail": zod.string().nullish().describe('Deterministic safety rule that fired, if any')
+}),zod.null()]).optional(),
+  "hasAudio": zod.boolean(),
+  "careRequestId": zod.int().nullish(),
+  "location": zod.union([zod.object({
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "source": zod.string(),
+  "mapsUrl": zod.string().optional()
+}),zod.null()]).optional(),
+  "pendingCount": zod.int(),
+  "contactedCount": zod.int(),
+  "offers": zod.array(zod.object({
+  "organizationId": zod.int(),
+  "organizationName": zod.string(),
+  "distanceKm": zod.number().nullish(),
+  "status": zod.enum(['pending', 'accepted', 'declined', 'expired', 'withdrawn']),
+  "expiresAt": zod.coerce.date()
+})),
+  "acceptedHospital": zod.union([zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "type": zod.string(),
+  "address": zod.string().nullish(),
+  "city": zod.string(),
+  "phone": zod.string(),
+  "distanceKm": zod.number().nullish(),
+  "openNow": zod.boolean(),
+  "open24x7": zod.boolean(),
+  "hours": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "directionsUrl": zod.string()
+}),zod.null()]).optional(),
+  "acceptedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "closedAt": zod.coerce.date().nullish()
+})
+
+
+/**
  * @summary Approved organizations a patient can reach
  */
 export const ListOrganizationsQueryParams = zod.object({
@@ -1655,6 +2076,232 @@ export const UpdateCareRequestResponse = zod.object({
   "guardrail": zod.string().nullish().describe('Deterministic safety rule that fired, if any')
 }),zod.null()]).optional(),
   "aiBrief": zod.string().nullish().describe('AI-written brief for the receiving hospital'),
+  "createdAt": zod.coerce.date()
+})
+
+
+export const ListOrgEmergenciesQueryParams = zod.object({
+  "scope": zod.enum(['active', 'all']).optional()
+})
+
+export const ListOrgEmergenciesResponseItem = zod.object({
+  "offerId": zod.int(),
+  "status": zod.enum(['pending', 'accepted', 'declined', 'expired', 'withdrawn']),
+  "distanceKm": zod.number().nullish(),
+  "offeredAt": zod.coerce.date(),
+  "expiresAt": zod.coerce.date(),
+  "respondedAt": zod.coerce.date().nullish(),
+  "emergency": zod.object({
+  "id": zod.int(),
+  "status": zod.enum(['triaged', 'dispatching', 'accepted', 'unanswered', 'cancelled', 'resolved']),
+  "transcript": zod.string().nullish(),
+  "triage": zod.union([zod.object({
+  "urgency": zod.enum(['emergency', 'urgent', 'routine', 'self_care']),
+  "rationale": zod.string(),
+  "redFlags": zod.array(zod.string()),
+  "recommendedAction": zod.string(),
+  "specialty": zod.string().nullish(),
+  "confidence": zod.number(),
+  "guardrail": zod.string().nullish().describe('Deterministic safety rule that fired, if any')
+}),zod.null()]).optional(),
+  "aiBrief": zod.string().nullish(),
+  "hasAudio": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "acceptedByUs": zod.boolean(),
+  "acceptedByName": zod.string().nullish()
+}),
+  "patient": zod.object({
+  "name": zod.string(),
+  "pulseId": zod.string(),
+  "phone": zod.string().nullish(),
+  "age": zod.int().nullish(),
+  "gender": zod.string().nullish(),
+  "bloodGroup": zod.string().nullish(),
+  "conditions": zod.array(zod.string()),
+  "allergies": zod.array(zod.string()),
+  "medications": zod.array(zod.string()),
+  "emergencyContactName": zod.string().nullish(),
+  "emergencyContactPhone": zod.string().nullish()
+}),
+  "location": zod.union([zod.object({
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "source": zod.string(),
+  "mapsUrl": zod.string().optional()
+}),zod.null()]).optional()
+})
+export const ListOrgEmergenciesResponse = zod.array(ListOrgEmergenciesResponseItem)
+
+
+export const AcceptEmergencyOfferParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const AcceptEmergencyOfferResponse = zod.object({
+  "offerId": zod.int(),
+  "status": zod.enum(['pending', 'accepted', 'declined', 'expired', 'withdrawn']),
+  "distanceKm": zod.number().nullish(),
+  "offeredAt": zod.coerce.date(),
+  "expiresAt": zod.coerce.date(),
+  "respondedAt": zod.coerce.date().nullish(),
+  "emergency": zod.object({
+  "id": zod.int(),
+  "status": zod.enum(['triaged', 'dispatching', 'accepted', 'unanswered', 'cancelled', 'resolved']),
+  "transcript": zod.string().nullish(),
+  "triage": zod.union([zod.object({
+  "urgency": zod.enum(['emergency', 'urgent', 'routine', 'self_care']),
+  "rationale": zod.string(),
+  "redFlags": zod.array(zod.string()),
+  "recommendedAction": zod.string(),
+  "specialty": zod.string().nullish(),
+  "confidence": zod.number(),
+  "guardrail": zod.string().nullish().describe('Deterministic safety rule that fired, if any')
+}),zod.null()]).optional(),
+  "aiBrief": zod.string().nullish(),
+  "hasAudio": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "acceptedByUs": zod.boolean(),
+  "acceptedByName": zod.string().nullish()
+}),
+  "patient": zod.object({
+  "name": zod.string(),
+  "pulseId": zod.string(),
+  "phone": zod.string().nullish(),
+  "age": zod.int().nullish(),
+  "gender": zod.string().nullish(),
+  "bloodGroup": zod.string().nullish(),
+  "conditions": zod.array(zod.string()),
+  "allergies": zod.array(zod.string()),
+  "medications": zod.array(zod.string()),
+  "emergencyContactName": zod.string().nullish(),
+  "emergencyContactPhone": zod.string().nullish()
+}),
+  "location": zod.union([zod.object({
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "source": zod.string(),
+  "mapsUrl": zod.string().optional()
+}),zod.null()]).optional()
+})
+
+
+export const DeclineEmergencyOfferParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const declineEmergencyOfferBodyReasonMax = 200;
+
+
+
+export const DeclineEmergencyOfferBody = zod.object({
+  "reason": zod.string().max(declineEmergencyOfferBodyReasonMax).optional()
+})
+
+export const DeclineEmergencyOfferResponse = zod.object({
+  "offerId": zod.int(),
+  "status": zod.enum(['pending', 'accepted', 'declined', 'expired', 'withdrawn']),
+  "distanceKm": zod.number().nullish(),
+  "offeredAt": zod.coerce.date(),
+  "expiresAt": zod.coerce.date(),
+  "respondedAt": zod.coerce.date().nullish(),
+  "emergency": zod.object({
+  "id": zod.int(),
+  "status": zod.enum(['triaged', 'dispatching', 'accepted', 'unanswered', 'cancelled', 'resolved']),
+  "transcript": zod.string().nullish(),
+  "triage": zod.union([zod.object({
+  "urgency": zod.enum(['emergency', 'urgent', 'routine', 'self_care']),
+  "rationale": zod.string(),
+  "redFlags": zod.array(zod.string()),
+  "recommendedAction": zod.string(),
+  "specialty": zod.string().nullish(),
+  "confidence": zod.number(),
+  "guardrail": zod.string().nullish().describe('Deterministic safety rule that fired, if any')
+}),zod.null()]).optional(),
+  "aiBrief": zod.string().nullish(),
+  "hasAudio": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "acceptedByUs": zod.boolean(),
+  "acceptedByName": zod.string().nullish()
+}),
+  "patient": zod.object({
+  "name": zod.string(),
+  "pulseId": zod.string(),
+  "phone": zod.string().nullish(),
+  "age": zod.int().nullish(),
+  "gender": zod.string().nullish(),
+  "bloodGroup": zod.string().nullish(),
+  "conditions": zod.array(zod.string()),
+  "allergies": zod.array(zod.string()),
+  "medications": zod.array(zod.string()),
+  "emergencyContactName": zod.string().nullish(),
+  "emergencyContactPhone": zod.string().nullish()
+}),
+  "location": zod.union([zod.object({
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "source": zod.string(),
+  "mapsUrl": zod.string().optional()
+}),zod.null()]).optional()
+})
+
+
+export const ResolveOrgEmergencyParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const ResolveOrgEmergencyResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+export const ListOrgAppointmentsResponseItem = zod.object({
+  "id": zod.int(),
+  "organizationId": zod.int(),
+  "organizationName": zod.string(),
+  "organizationPhone": zod.string().nullish(),
+  "patientId": zod.int(),
+  "patientName": zod.string(),
+  "patientPhone": zod.string().nullish(),
+  "patientPulseId": zod.string().nullish(),
+  "startsAt": zod.coerce.date(),
+  "reason": zod.string().nullish(),
+  "status": zod.enum(['requested', 'confirmed', 'declined', 'cancelled']),
+  "note": zod.string().nullish(),
+  "source": zod.string(),
+  "decidedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+export const ListOrgAppointmentsResponse = zod.array(ListOrgAppointmentsResponseItem)
+
+
+export const DecideOrgAppointmentParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const decideOrgAppointmentBodyNoteMax = 300;
+
+
+
+export const DecideOrgAppointmentBody = zod.object({
+  "decision": zod.enum(['confirmed', 'declined']),
+  "note": zod.string().max(decideOrgAppointmentBodyNoteMax).optional()
+})
+
+export const DecideOrgAppointmentResponse = zod.object({
+  "id": zod.int(),
+  "organizationId": zod.int(),
+  "organizationName": zod.string(),
+  "organizationPhone": zod.string().nullish(),
+  "patientId": zod.int(),
+  "patientName": zod.string(),
+  "patientPhone": zod.string().nullish(),
+  "patientPulseId": zod.string().nullish(),
+  "startsAt": zod.coerce.date(),
+  "reason": zod.string().nullish(),
+  "status": zod.enum(['requested', 'confirmed', 'declined', 'cancelled']),
+  "note": zod.string().nullish(),
+  "source": zod.string(),
+  "decidedAt": zod.coerce.date().nullish(),
   "createdAt": zod.coerce.date()
 })
 

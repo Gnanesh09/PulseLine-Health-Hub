@@ -5,6 +5,7 @@ import {
   organizationsTable,
   scheduleItemsTable,
   timelineEventsTable,
+  type TriageData,
 } from "@workspace/db";
 import { and, asc, desc, eq, gte, ilike, or } from "drizzle-orm";
 import { addTimelineEvent, loadPatient } from "../services/patient";
@@ -271,6 +272,81 @@ export const TOOLS: ToolDef[] = [
     },
   },
   {
+    name: "find_nearby_hospitals",
+    description:
+      "Find approved hospitals and clinics near the patient (live GPS if shared, else last known location or home city), nearest first. Returns hospital cards as JSON: id, name, type, distanceKm, openNow, open24x7, hours, phone, address, directionsUrl.",
+    audience: "patient",
+    requiresApproval: false,
+    risk: "low",
+    inputSchema: {
+      type: "object",
+      properties: {
+        type: { type: "string", enum: ["hospital", "clinic"], description: "Optional filter" },
+        emergencyOnly: { type: "boolean", description: "Only places that take emergencies (hospitals and 24x7 clinics)" },
+        limit: { type: "integer", description: "Max results, default 5" },
+      },
+    },
+    run: async (ctx, args) => {
+      const { locatePatient, nearbyOrganizations } = await import("../services/geo");
+      const { toHospitalCard } = await import("../services/emergency");
+      const from = await locatePatient(ctx.patientId);
+      const list = await nearbyOrganizations(from, {
+        types: args.type ? [str(args.type)] : undefined,
+        emergencyOnly: !!args.emergencyOnly,
+        limit: Math.min(Number(args.limit) || 5, 10),
+      });
+      return JSON.stringify({ kind: "hospital_cards", locationSource: from?.source ?? "none", hospitals: list.map((n) => toHospitalCard(n.org, n.distanceKm)) });
+    },
+  },
+  {
+    name: "request_appointment",
+    description:
+      "Request an appointment at a hospital or clinic for a given time (ISO 8601). The hospital confirms or declines it in their portal. Use find_nearby_hospitals first to get an organizationId. Requires approval.",
+    audience: "patient",
+    requiresApproval: true,
+    risk: "medium",
+    inputSchema: {
+      type: "object",
+      properties: {
+        organizationId: { type: "integer" },
+        startsAt: { type: "string", description: "ISO date-time of the slot" },
+        reason: { type: "string" },
+      },
+      required: ["organizationId", "startsAt"],
+    },
+    title: (a) => `Book a visit on ${new Date(str(a.startsAt)).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}`,
+    run: async (ctx, args) => {
+      const { requestAppointment } = await import("../services/appointments");
+      const a = await requestAppointment(ctx.patientId, Number(args.organizationId), str(args.startsAt), args.reason ? str(args.reason) : null, "ai");
+      return JSON.stringify({ kind: "appointment", appointment: a });
+    },
+  },
+  {
+    name: "raise_emergency",
+    description:
+      "Raise an SOS: offer the patient's emergency to the nearest hospitals (2 minutes each, first to accept wins) with their history, allergies, medicines and location. Only for possible emergencies. Requires approval.",
+    audience: "patient",
+    requiresApproval: true,
+    risk: "high",
+    inputSchema: {
+      type: "object",
+      properties: { message: { type: "string", description: "What is happening, in the patient's words" } },
+      required: ["message"],
+    },
+    title: () => "Alert nearby hospitals now (SOS)",
+    run: async (ctx, args) => {
+      const { raiseSos } = await import("../services/emergency");
+      const { emergency } = await raiseSos({ patientId: ctx.patientId, text: str(args.message), source: "agent", force: true });
+      return JSON.stringify({
+        kind: "emergency",
+        emergencyId: emergency.id,
+        status: emergency.status,
+        hospitalsContacted: emergency.contactedCount,
+        note: "Live status is on the SOS screen. Call 108 (ambulance) or 112 if it gets worse.",
+      });
+    },
+  },
+  {
     name: "get_patient_summary",
     description: "Doctor tool: full clinical context of the patient in this visit.",
     audience: "doctor",
@@ -307,13 +383,13 @@ export async function executeTool(name: string, ctx: ToolContext, args: Record<s
 }
 
 /** Shared by the API route and the agent tool: triage first, then deliver. */
-export async function submitCareRequest(patientId: number, message: string, organizationId: number | null) {
+export async function submitCareRequest(patientId: number, message: string, organizationId: number | null, preTriage?: TriageData | null) {
   const { patientContextText } = await import("../services/patient");
   const { chat } = await import("./groq");
   const settings = await getSettings();
   const trace = new Trace("care_request_triage", "care_request", patientId, message);
   const ctxText = await patientContextText(patientId);
-  const result = await triage(trace, message, ctxText, settings.triageGuardrails);
+  const result = preTriage ?? (await triage(trace, message, ctxText, settings.triageGuardrails));
 
   let aiBrief: string | null = null;
   try {

@@ -51,11 +51,25 @@ Demo accounts share the password `pulseline123`. The admin password is whatever 
 5. `/org/scan` — scan or type Ramesh's Pulse ID. A visit opens and an AI brief is generated in the background. Ask the patient's history by text or voice, then close the visit; the summary lands on the patient's timeline.
 6. `/admin` — approve CarePlus Diagnostics, switch modes, edit the app layout (server-driven UI), and inspect every AI run, model fallback and eval score.
 
+**Emergency SOS: the 2 am chest-pain walkthrough**
+
+Open the patient app and the hospital portal side by side (two browser windows, or one normal and one private).
+
+1. Hospital window: `/org` as Sunrise (test mode). Click *Enable emergency alert sound* once; browsers only play audio after a click.
+2. Patient window: `/app`. Hold the red SOS button on the home card (or tap *SOS* in the header) and say "Papa has crushing chest pain and is sweating". Release to send. No microphone? Type it, or tap *Send SOS without words*.
+3. Safety rules triage it as an emergency and offer it to the 3 nearest 24x7 hospitals at once. The patient sees each hospital with a 2-minute countdown.
+4. Hospital window: a full-screen alarm shows the patient's words, the voice note, allergies, medicines, distance and location. *Accept* takes the case; the other offers are withdrawn and the patient screen turns green with the hospital's number and directions. *Can't take it*, or no answer within 2 minutes, passes the SOS to the next nearest hospital.
+5. A mild symptom ("headache since morning") is not dispatched. It becomes a care request, with nearby hospitals to book a visit (`/app/care`, confirmed by the hospital under `/org/appointments`).
+
+The demo network is six fictional Pune hospitals. Sign in to any of them at `/signin` as `desk@<slug>.demo` with password `pulseline123`:
+`desk@aundhcity.demo`, `desk@deccanheart.demo`, `desk@kothrudlifeline.demo`, `desk@hinjewadiec.demo`, `desk@vimannagarmc.demo`, `desk@wakadclinic.demo` (a day clinic, never sent SOS alerts). Sunrise (the default demo hospital) is part of the network too.
+
 ## Features
 
 - **Patient app**: onboarding, home, Pulse Line timeline, records with OCR + AI summaries, medicines and schedule, family/caregiver access, Pulse Card (QR), AI chat and voice, care requests triaged before they reach a hospital.
 - **AI quick prompts (nudges)**: short questions and suggestions from the agents; important ones come back if dismissed.
 - **Organizations**: hospitals, clinics, diagnostic centres and pharmacies sign up and are approved by PulseLine. Staff management, QR check-in, AI patient brief, doctor Q&A, closing summaries, care-request inbox ordered by urgency.
+- **Emergency SOS**: hold-to-talk voice SOS with GPS, triaged by safety rules first, offered to the nearest 24x7 hospitals in parallel (first to accept wins, declines and timeouts roll over), live status over WebSocket with polling fallback, full-screen alarm in the hospital portal. Nearby hospitals with call, directions and appointment booking.
 - **Admin console**: test/production mode (stored in the database), organization approvals, users, server-driven UI editor, AI observability (runs, steps, tool calls, tokens, cost, latency, model fallbacks) and evals with an LLM judge.
 - **MCP server**: `POST /api/mcp` exposes the patient's tools to external assistants (Claude Desktop, IDEs). Write tools only create approval requests.
 

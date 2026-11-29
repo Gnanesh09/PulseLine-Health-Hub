@@ -39,6 +39,11 @@ export async function readSession(req: Request): Promise<{ user: UserRow | null;
   const header = req.headers.authorization;
   const bearer = header?.startsWith("Bearer ") ? header.slice(7) : undefined;
   const token = bearer ?? (req.cookies?.[SESSION_COOKIE] as string | undefined);
+  return userFromToken(token);
+}
+
+/** Verifies a session token (cookie value or Bearer) and loads the active user. */
+export async function userFromToken(token: string | undefined | null): Promise<{ user: UserRow | null; isTest: boolean }> {
   if (!token) return { user: null, isTest: false };
   try {
     const payload = jwt.verify(token, env.sessionSecret) as unknown as TokenPayload;

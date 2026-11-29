@@ -443,3 +443,83 @@ export async function seedIfEmpty() {
 
   logger.info({ password: DEMO_PASSWORD }, "Demo data seeded (demo accounts share this password)");
 }
+
+/**
+ * Idempotent: gives demo hospitals coordinates and hours, and adds a small
+ * network of fictional approved hospitals around Pune so an SOS has several
+ * places to go. Each gets an "emergency desk" demo login. Runs on every boot
+ * so existing databases pick it up without a reset.
+ */
+const PUNE_NETWORK = [
+  { name: "Deccan Heart & Emergency Hospital", type: "hospital", lat: 18.5167, lng: 73.8415, address: "Jangli Maharaj Road, Deccan Gymkhana", phone: "+91 20 4100 2200", reg: "MH-PUN-HSP-31102", slug: "deccanheart", admin: "Dr. Meera Kulkarni" },
+  { name: "Kothrud Lifeline Hospital", type: "hospital", lat: 18.5074, lng: 73.8077, address: "Paud Road, Kothrud", phone: "+91 20 4100 3300", reg: "MH-PUN-HSP-31877", slug: "kothrudlifeline", admin: "Sanjay Patil" },
+  { name: "Aundh City Hospital", type: "hospital", lat: 18.559, lng: 73.8078, address: "ITI Road, Aundh", phone: "+91 20 4100 4400", reg: "MH-PUN-HSP-32014", slug: "aundhcity", admin: "Farah Shaikh" },
+  { name: "Hinjewadi Emergency Care", type: "hospital", lat: 18.5913, lng: 73.7389, address: "Phase 1, Hinjewadi", phone: "+91 20 4100 5500", reg: "MH-PUN-HSP-32456", slug: "hinjewadiec", admin: "Rohit Joshi" },
+  { name: "Viman Nagar Medical Centre", type: "hospital", lat: 18.5679, lng: 73.9143, address: "Datta Mandir Chowk, Viman Nagar", phone: "+91 20 4100 6600", reg: "MH-PUN-HSP-33090", slug: "vimannagarmc", admin: "Neha Agarwal" },
+  { name: "Wakad Family Clinic", type: "clinic", lat: 18.5987, lng: 73.765, address: "Dange Chowk Road, Wakad", phone: "+91 20 4100 7700", reg: "MH-PUN-CLN-14021", slug: "wakadclinic", admin: "Dr. Arjun Menon", opensAt: "09:00", closesAt: "21:00" },
+] as const;
+
+export async function ensureHospitalNetwork() {
+  if (!env.seedDemo) return;
+  await db
+    .update(organizationsTable)
+    .set({ latitude: 18.559, longitude: 73.7868, open24x7: true })
+    .where(sql`${organizationsTable.name} = 'Sunrise Multispeciality Hospital' and ${organizationsTable.latitude} is null`);
+  await db
+    .update(organizationsTable)
+    .set({ latitude: 18.5308, longitude: 73.8474, opensAt: "07:00", closesAt: "21:00" })
+    .where(sql`${organizationsTable.name} = 'CarePlus Diagnostics' and ${organizationsTable.latitude} is null`);
+  const [ramesh] = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.email, "ramesh@pulseline.demo"));
+  if (ramesh) {
+    await db
+      .update(patientProfilesTable)
+      .set({ lastLatitude: 18.5642, lastLongitude: 73.7769, locationUpdatedAt: new Date() })
+      .where(sql`${patientProfilesTable.userId} = ${ramesh.id} and ${patientProfilesTable.lastLatitude} is null`);
+  }
+
+  let pw: string | null = null;
+  for (const h of PUNE_NETWORK) {
+    const email = `desk@${h.slug}.demo`;
+    const [existing] = await db.select({ id: organizationsTable.id }).from(organizationsTable).where(eq(organizationsTable.registrationNumber, h.reg));
+    if (existing) continue;
+    pw ??= await hashPassword(DEMO_PASSWORD);
+    const isClinic = h.type === "clinic";
+    const [org] = await db
+      .insert(organizationsTable)
+      .values({
+        name: h.name,
+        type: h.type,
+        status: "approved",
+        registrationNumber: h.reg,
+        email: `admin@${h.slug}.demo`,
+        phone: h.phone,
+        address: h.address,
+        city: "Pune",
+        state: "Maharashtra",
+        adminName: h.admin,
+        latitude: h.lat,
+        longitude: h.lng,
+        open24x7: !isClinic,
+        opensAt: isClinic ? (h as { opensAt: string }).opensAt : null,
+        closesAt: isClinic ? (h as { closesAt: string }).closesAt : null,
+        reviewedAt: daysAgo(120),
+        createdAt: daysAgo(122),
+      })
+      .returning();
+    await db
+      .insert(usersTable)
+      .values({
+        email,
+        name: `${h.name.split(" ")[0]} Emergency Desk`,
+        phone: h.phone,
+        passwordHash: pw,
+        role: "org_admin",
+        organizationId: org!.id,
+        staffTitle: "Emergency desk",
+        isDemo: true,
+        demoDescription: `${h.name}: receives SOS alerts (fictional hospital for the demo)`,
+      })
+      .onConflictDoNothing();
+  }
+  if (pw) logger.info("Seeded Pune hospital network");
+}

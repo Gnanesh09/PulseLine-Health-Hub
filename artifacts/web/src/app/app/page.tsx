@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { useGetPatientHome, useGetUiConfig, type UiSection } from "@workspace/api-client-react";
 import { ErrorState, PageSkeleton, fadeUp } from "@/components/patient/kit";
 import { SECTION_RENDERERS } from "@/components/patient/home-sections";
+import { SosHomeCard } from "@/components/patient/sos";
 
 const DEFAULT_SECTIONS: UiSection[] = ["sponsor_banner", "quick_actions", "schedule", "family", "pulse_line", "stats", "records_glance", "care_requests"].map((t, i) => ({ id: t, type: t, visible: true, order: i }));
 
@@ -27,6 +28,9 @@ export default function PatientHomePage() {
         <h1 className="font-domine text-[28px] font-bold leading-tight">
           {first}, <span className="text-[#f53b2a]">we&apos;ve got you.</span>
         </h1>
+      </motion.div>
+      <motion.div variants={fadeUp} initial="hidden" animate="show" custom={0.5}>
+        <SosHomeCard />
       </motion.div>
       {sections.map((s, i) => {
         const R = SECTION_RENDERERS[s.type];

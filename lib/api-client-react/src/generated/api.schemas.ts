@@ -667,6 +667,247 @@ export interface CareRequestUpdate {
   status: CareRequestStatus;
 }
 
+export interface LocationInput {
+  latitude: number;
+  longitude: number;
+}
+
+export interface HospitalCard {
+  id: number;
+  name: string;
+  type: string;
+  /** @nullable */
+  address?: string | null;
+  city: string;
+  phone: string;
+  /** @nullable */
+  distanceKm?: number | null;
+  openNow: boolean;
+  open24x7: boolean;
+  /** @nullable */
+  hours?: string | null;
+  /** @nullable */
+  latitude?: number | null;
+  /** @nullable */
+  longitude?: number | null;
+  directionsUrl: string;
+}
+
+export type NearbyHospitalsLocationSource = typeof NearbyHospitalsLocationSource[keyof typeof NearbyHospitalsLocationSource];
+
+
+export const NearbyHospitalsLocationSource = {
+  gps: 'gps',
+  profile: 'profile',
+  city: 'city',
+  none: 'none',
+} as const;
+
+export interface NearbyHospitals {
+  locationSource: NearbyHospitalsLocationSource;
+  hospitals: HospitalCard[];
+}
+
+export type HospitalSlotsDaysItemSlotsItem = {
+  startsAt: string;
+  available: boolean;
+};
+
+export type HospitalSlotsDaysItem = {
+  date: string;
+  slots: HospitalSlotsDaysItemSlotsItem[];
+};
+
+export interface HospitalSlots {
+  organizationId: number;
+  organizationName: string;
+  days: HospitalSlotsDaysItem[];
+}
+
+export type AppointmentStatus = typeof AppointmentStatus[keyof typeof AppointmentStatus];
+
+
+export const AppointmentStatus = {
+  requested: 'requested',
+  confirmed: 'confirmed',
+  declined: 'declined',
+  cancelled: 'cancelled',
+} as const;
+
+export interface Appointment {
+  id: number;
+  organizationId: number;
+  organizationName: string;
+  /** @nullable */
+  organizationPhone?: string | null;
+  patientId: number;
+  patientName: string;
+  /** @nullable */
+  patientPhone?: string | null;
+  /** @nullable */
+  patientPulseId?: string | null;
+  startsAt: string;
+  /** @nullable */
+  reason?: string | null;
+  status: AppointmentStatus;
+  /** @nullable */
+  note?: string | null;
+  source: string;
+  /** @nullable */
+  decidedAt?: string | null;
+  createdAt: string;
+}
+
+export interface AppointmentInput {
+  organizationId: number;
+  startsAt: string;
+  /** @maxLength 300 */
+  reason?: string;
+}
+
+export type AppointmentDecisionDecision = typeof AppointmentDecisionDecision[keyof typeof AppointmentDecisionDecision];
+
+
+export const AppointmentDecisionDecision = {
+  confirmed: 'confirmed',
+  declined: 'declined',
+} as const;
+
+export interface AppointmentDecision {
+  decision: AppointmentDecisionDecision;
+  /** @maxLength 300 */
+  note?: string;
+}
+
+export interface SosInput {
+  audio?: Blob | File;
+  text?: string;
+  latitude?: number;
+  longitude?: number;
+}
+
+export type EmergencyStatus = typeof EmergencyStatus[keyof typeof EmergencyStatus];
+
+
+export const EmergencyStatus = {
+  triaged: 'triaged',
+  dispatching: 'dispatching',
+  accepted: 'accepted',
+  unanswered: 'unanswered',
+  cancelled: 'cancelled',
+  resolved: 'resolved',
+} as const;
+
+export type OfferStatus = typeof OfferStatus[keyof typeof OfferStatus];
+
+
+export const OfferStatus = {
+  pending: 'pending',
+  accepted: 'accepted',
+  declined: 'declined',
+  expired: 'expired',
+  withdrawn: 'withdrawn',
+} as const;
+
+export interface EmergencyLocation {
+  latitude: number;
+  longitude: number;
+  source: string;
+  mapsUrl?: string;
+}
+
+export type EmergencyOffersItem = {
+  organizationId: number;
+  organizationName: string;
+  /** @nullable */
+  distanceKm?: number | null;
+  status: OfferStatus;
+  expiresAt: string;
+};
+
+export interface Emergency {
+  id: number;
+  status: EmergencyStatus;
+  source: string;
+  /** @nullable */
+  transcript?: string | null;
+  triage?: TriageResult | null;
+  hasAudio: boolean;
+  /** @nullable */
+  careRequestId?: number | null;
+  location?: EmergencyLocation | null;
+  pendingCount: number;
+  contactedCount: number;
+  offers: EmergencyOffersItem[];
+  acceptedHospital?: HospitalCard | null;
+  /** @nullable */
+  acceptedAt?: string | null;
+  createdAt: string;
+  /** @nullable */
+  closedAt?: string | null;
+}
+
+export interface SosResult {
+  emergency: Emergency;
+  /** @nullable */
+  transcript?: string | null;
+  keyMissing: string[];
+}
+
+export interface DeclineInput {
+  /** @maxLength 200 */
+  reason?: string;
+}
+
+export interface EmergencyPatient {
+  name: string;
+  pulseId: string;
+  /** @nullable */
+  phone?: string | null;
+  /** @nullable */
+  age?: number | null;
+  /** @nullable */
+  gender?: string | null;
+  /** @nullable */
+  bloodGroup?: string | null;
+  conditions: string[];
+  allergies: string[];
+  medications: string[];
+  /** @nullable */
+  emergencyContactName?: string | null;
+  /** @nullable */
+  emergencyContactPhone?: string | null;
+}
+
+export type EmergencyOfferEmergency = {
+  id: number;
+  status: EmergencyStatus;
+  /** @nullable */
+  transcript?: string | null;
+  triage?: TriageResult | null;
+  /** @nullable */
+  aiBrief?: string | null;
+  hasAudio: boolean;
+  createdAt: string;
+  acceptedByUs: boolean;
+  /** @nullable */
+  acceptedByName?: string | null;
+};
+
+export interface EmergencyOffer {
+  offerId: number;
+  status: OfferStatus;
+  /** @nullable */
+  distanceKm?: number | null;
+  offeredAt: string;
+  expiresAt: string;
+  /** @nullable */
+  respondedAt?: string | null;
+  emergency: EmergencyOfferEmergency;
+  patient: EmergencyPatient;
+  location?: EmergencyLocation | null;
+}
+
 export type AiChatInputMode = typeof AiChatInputMode[keyof typeof AiChatInputMode];
 
 
@@ -1209,6 +1450,20 @@ export type GetTimelineParams = {
 year?: number;
 };
 
+export type ListNearbyHospitalsParams = {
+latitude?: number;
+longitude?: number;
+type?: ListNearbyHospitalsType;
+};
+
+export type ListNearbyHospitalsType = typeof ListNearbyHospitalsType[keyof typeof ListNearbyHospitalsType];
+
+
+export const ListNearbyHospitalsType = {
+  hospital: 'hospital',
+  clinic: 'clinic',
+} as const;
+
 export type ListOrganizationsParams = {
 type?: OrganizationType;
 };
@@ -1220,6 +1475,18 @@ status?: ActionStatus;
 export type ListEncountersParams = {
 status?: EncounterStatus;
 };
+
+export type ListOrgEmergenciesParams = {
+scope?: ListOrgEmergenciesScope;
+};
+
+export type ListOrgEmergenciesScope = typeof ListOrgEmergenciesScope[keyof typeof ListOrgEmergenciesScope];
+
+
+export const ListOrgEmergenciesScope = {
+  active: 'active',
+  all: 'all',
+} as const;
 
 export type AdminListOrganizationsParams = {
 status?: OrganizationStatus;

@@ -4,8 +4,19 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { LayoutGrid, ScanLine, Stethoscope, Users, BellRing, Clock3, XCircle } from "lucide-react";
-import { useGetMyOrganization, useListOrgCareRequests, useGetSystemStatus, getGetMyOrganizationQueryKey, getListOrgCareRequestsQueryKey } from "@workspace/api-client-react";
+import { LayoutGrid, ScanLine, Stethoscope, Users, BellRing, Clock3, XCircle, Siren, CalendarClock } from "lucide-react";
+import {
+  useGetMyOrganization,
+  useListOrgCareRequests,
+  useListOrgAppointments,
+  useListOrgEmergencies,
+  useGetSystemStatus,
+  getGetMyOrganizationQueryKey,
+  getListOrgCareRequestsQueryKey,
+  getListOrgAppointmentsQueryKey,
+  getListOrgEmergenciesQueryKey,
+} from "@workspace/api-client-react";
+import { EmergencyAlertLayer } from "@/components/org/emergency-alert";
 import { useAreaGuard } from "@/lib/auth";
 import { Shell, FullLoader, Pill, btn, type NavItem } from "@/components/org/kit";
 
@@ -14,16 +25,23 @@ function OrgShell({ children }: { children: ReactNode }) {
   const org = useGetMyOrganization({ query: { enabled: ready, queryKey: getGetMyOrganizationQueryKey() } });
   const reqs = useListOrgCareRequests({ query: { enabled: ready && org.data?.status === "approved", queryKey: getListOrgCareRequestsQueryKey() } });
   const status = useGetSystemStatus();
+  const approved = ready && org.data?.status === "approved";
+  const appts = useListOrgAppointments({ query: { enabled: approved, queryKey: getListOrgAppointmentsQueryKey(), refetchInterval: 60000 } });
+  const sos = useListOrgEmergencies({ scope: "active" }, { query: { enabled: approved, queryKey: getListOrgEmergenciesQueryKey({ scope: "active" }) } });
 
   if (!ready) return <FullLoader label="Checking your credentials" />;
   if (org.isLoading) return <FullLoader label="Opening your organization" />;
 
   const pendingReqs = (reqs.data ?? []).filter((r) => r.status === "new").length;
+  const pendingAppts = (appts.data ?? []).filter((a) => a.status === "requested").length;
+  const pendingSos = (sos.data ?? []).filter((o) => o.status === "pending").length;
   const nav: NavItem[] = [
     { href: "/org", label: "Dashboard", icon: LayoutGrid, exact: true },
     { href: "/org/scan", label: "Scan patient", icon: ScanLine },
     { href: "/org/encounters", label: "Visits", icon: Stethoscope },
+    { href: "/org/emergencies", label: "Emergencies", icon: Siren, badge: pendingSos },
     { href: "/org/requests", label: "Care requests", icon: BellRing, badge: pendingReqs },
+    { href: "/org/appointments", label: "Appointments", icon: CalendarClock, badge: pendingAppts },
     { href: "/org/staff", label: "Staff", icon: Users },
   ];
 
@@ -59,6 +77,7 @@ function OrgShell({ children }: { children: ReactNode }) {
       ) : (
         children
       )}
+      <EmergencyAlertLayer enabled={!!approved} />
     </Shell>
   );
 }

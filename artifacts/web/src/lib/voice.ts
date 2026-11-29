@@ -12,6 +12,9 @@ export function useRecorder() {
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
+  // Set when stop() is called while the microphone permission prompt is still open.
+  const startingRef = useRef(false);
+  const cancelRef = useRef(false);
 
   const cleanup = useCallback(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
@@ -26,9 +29,16 @@ export function useRecorder() {
 
   const start = useCallback(async () => {
     setError(null);
+    startingRef.current = true;
+    cancelRef.current = false;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      startingRef.current = false;
       streamRef.current = stream;
+      if (cancelRef.current) {
+        cleanup();
+        return;
+      }
       const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "";
       const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       chunks.current = [];
@@ -51,6 +61,7 @@ export function useRecorder() {
       tick();
       setRecording(true);
     } catch {
+      startingRef.current = false;
       setError("Microphone access was blocked. Allow it in your browser settings, or switch to typing.");
       cleanup();
     }
@@ -61,6 +72,7 @@ export function useRecorder() {
       new Promise<Blob | null>((resolve) => {
         const rec = recRef.current;
         if (!rec || rec.state === "inactive") {
+          if (startingRef.current) cancelRef.current = true;
           resolve(null);
           return;
         }

@@ -564,6 +564,166 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CareRequest"
+  /patient/location:
+    post:
+      operationId: updateMyLocation
+      tags: [patient]
+      summary: Save the patient's current location (browser geolocation) for nearby search and SOS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocationInput"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+  /patient/hospitals/nearby:
+    get:
+      operationId: listNearbyHospitals
+      tags: [patient]
+      summary: Approved hospitals and clinics nearest the patient
+      parameters:
+        - { name: latitude, in: query, required: false, schema: { type: number } }
+        - { name: longitude, in: query, required: false, schema: { type: number } }
+        - { name: type, in: query, required: false, schema: { type: string, enum: [hospital, clinic] } }
+      responses:
+        "200":
+          description: Hospital cards, nearest first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NearbyHospitals"
+  /patient/hospitals/{id}/slots:
+    get:
+      operationId: getHospitalSlots
+      tags: [patient]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: 30-minute slots over the next 3 days
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HospitalSlots"
+  /patient/appointments:
+    get:
+      operationId: listMyAppointments
+      tags: [patient]
+      responses:
+        "200":
+          description: Appointments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Appointment"
+    post:
+      operationId: requestAppointment
+      tags: [patient]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentInput"
+      responses:
+        "201":
+          description: Requested; the hospital confirms it
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+  /patient/appointments/{id}/cancel:
+    post:
+      operationId: cancelMyAppointment
+      tags: [patient]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+  /patient/sos:
+    post:
+      operationId: raiseSos
+      tags: [patient]
+      summary: Hold-for-help. Voice note and/or text; triaged, then dispatched to nearby hospitals if serious.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/SosInput"
+      responses:
+        "201":
+          description: Emergency (dispatching) or triaged care request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SosResult"
+  /patient/emergencies:
+    get:
+      operationId: listMyEmergencies
+      tags: [patient]
+      responses:
+        "200":
+          description: Recent SOS requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Emergency"
+  /patient/emergencies/{id}:
+    get:
+      operationId: getMyEmergency
+      tags: [patient]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Live status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Emergency"
+  /patient/emergencies/{id}/cancel:
+    post:
+      operationId: cancelMyEmergency
+      tags: [patient]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Emergency"
+  /patient/emergencies/{id}/dispatch:
+    post:
+      operationId: dispatchMyEmergency
+      tags: [patient]
+      summary: The patient says it is an emergency; alert hospitals even though triage judged it non-urgent
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Dispatching
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Emergency"
   /organizations:
     get:
       operationId: listOrganizations
@@ -938,6 +1098,105 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CareRequest"
+
+  /org/emergencies:
+    get:
+      operationId: listOrgEmergencies
+      tags: [org]
+      parameters:
+        - { name: scope, in: query, required: false, schema: { type: string, enum: [active, all] } }
+      responses:
+        "200":
+          description: Emergency offers for this hospital, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EmergencyOffer"
+  /org/emergencies/offers/{id}/accept:
+    post:
+      operationId: acceptEmergencyOffer
+      tags: [org]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Accepted; this hospital now owns the emergency
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmergencyOffer"
+        "409":
+          description: Another hospital accepted first, or the offer expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /org/emergencies/offers/{id}/decline:
+    post:
+      operationId: declineEmergencyOffer
+      tags: [org]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeclineInput"
+      responses:
+        "200":
+          description: Declined; offered to the next hospital
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmergencyOffer"
+  /org/emergencies/{id}/resolve:
+    post:
+      operationId: resolveOrgEmergency
+      tags: [org]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Closed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+  /org/appointments:
+    get:
+      operationId: listOrgAppointments
+      tags: [org]
+      responses:
+        "200":
+          description: Appointment requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Appointment"
+  /org/appointments/{id}/decision:
+    post:
+      operationId: decideOrgAppointment
+      tags: [org]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentDecision"
+      responses:
+        "200":
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
 
   # ---------------------------------------------------------------- admin
   /admin/overview:
@@ -1791,6 +2050,215 @@ components:
       required: [status]
       properties:
         status: { $ref: "#/components/schemas/CareRequestStatus" }
+
+    # ---- emergency, nearby hospitals, appointments
+    LocationInput:
+      type: object
+      required: [latitude, longitude]
+      properties:
+        latitude: { type: number }
+        longitude: { type: number }
+    HospitalCard:
+      type: object
+      required: [id, name, type, city, phone, openNow, open24x7, directionsUrl]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        type: { type: string }
+        address: { type: ["string", "null"] }
+        city: { type: string }
+        phone: { type: string }
+        distanceKm: { type: ["number", "null"] }
+        openNow: { type: boolean }
+        open24x7: { type: boolean }
+        hours: { type: ["string", "null"] }
+        latitude: { type: ["number", "null"] }
+        longitude: { type: ["number", "null"] }
+        directionsUrl: { type: string }
+    NearbyHospitals:
+      type: object
+      required: [locationSource, hospitals]
+      properties:
+        locationSource: { type: string, enum: [gps, profile, city, none] }
+        hospitals:
+          type: array
+          items: { $ref: "#/components/schemas/HospitalCard" }
+    HospitalSlots:
+      type: object
+      required: [organizationId, organizationName, days]
+      properties:
+        organizationId: { type: integer }
+        organizationName: { type: string }
+        days:
+          type: array
+          items:
+            type: object
+            required: [date, slots]
+            properties:
+              date: { type: string, format: date }
+              slots:
+                type: array
+                items:
+                  type: object
+                  required: [startsAt, available]
+                  properties:
+                    startsAt: { type: string, format: date-time }
+                    available: { type: boolean }
+    AppointmentStatus:
+      type: string
+      enum: [requested, confirmed, declined, cancelled]
+    Appointment:
+      type: object
+      required: [id, organizationId, organizationName, patientId, patientName, startsAt, status, source, createdAt]
+      properties:
+        id: { type: integer }
+        organizationId: { type: integer }
+        organizationName: { type: string }
+        organizationPhone: { type: ["string", "null"] }
+        patientId: { type: integer }
+        patientName: { type: string }
+        patientPhone: { type: ["string", "null"] }
+        patientPulseId: { type: ["string", "null"] }
+        startsAt: { type: string, format: date-time }
+        reason: { type: ["string", "null"] }
+        status: { $ref: "#/components/schemas/AppointmentStatus" }
+        note: { type: ["string", "null"] }
+        source: { type: string }
+        decidedAt: { type: ["string", "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+    AppointmentInput:
+      type: object
+      required: [organizationId, startsAt]
+      properties:
+        organizationId: { type: integer }
+        startsAt: { type: string, format: date-time }
+        reason: { type: string, maxLength: 300 }
+    AppointmentDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [confirmed, declined] }
+        note: { type: string, maxLength: 300 }
+    SosInput:
+      type: object
+      properties:
+        audio:
+          type: string
+          format: binary
+        text: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+    EmergencyStatus:
+      type: string
+      enum: [triaged, dispatching, accepted, unanswered, cancelled, resolved]
+    OfferStatus:
+      type: string
+      enum: [pending, accepted, declined, expired, withdrawn]
+    EmergencyLocation:
+      type: object
+      required: [latitude, longitude, source]
+      properties:
+        latitude: { type: number }
+        longitude: { type: number }
+        source: { type: string }
+        mapsUrl: { type: string }
+    Emergency:
+      type: object
+      required: [id, status, source, hasAudio, pendingCount, contactedCount, offers, createdAt]
+      properties:
+        id: { type: integer }
+        status: { $ref: "#/components/schemas/EmergencyStatus" }
+        source: { type: string }
+        transcript: { type: ["string", "null"] }
+        triage:
+          oneOf:
+            - $ref: "#/components/schemas/TriageResult"
+            - type: "null"
+        hasAudio: { type: boolean }
+        careRequestId: { type: ["integer", "null"] }
+        location:
+          oneOf:
+            - $ref: "#/components/schemas/EmergencyLocation"
+            - type: "null"
+        pendingCount: { type: integer }
+        contactedCount: { type: integer }
+        offers:
+          type: array
+          items:
+            type: object
+            required: [organizationId, organizationName, status, expiresAt]
+            properties:
+              organizationId: { type: integer }
+              organizationName: { type: string }
+              distanceKm: { type: ["number", "null"] }
+              status: { $ref: "#/components/schemas/OfferStatus" }
+              expiresAt: { type: string, format: date-time }
+        acceptedHospital:
+          oneOf:
+            - $ref: "#/components/schemas/HospitalCard"
+            - type: "null"
+        acceptedAt: { type: ["string", "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        closedAt: { type: ["string", "null"], format: date-time }
+    SosResult:
+      type: object
+      required: [emergency, keyMissing]
+      properties:
+        emergency: { $ref: "#/components/schemas/Emergency" }
+        transcript: { type: ["string", "null"] }
+        keyMissing:
+          type: array
+          items: { type: string }
+    DeclineInput:
+      type: object
+      properties:
+        reason: { type: string, maxLength: 200 }
+    EmergencyPatient:
+      type: object
+      required: [name, pulseId, conditions, allergies, medications]
+      properties:
+        name: { type: string }
+        pulseId: { type: string }
+        phone: { type: ["string", "null"] }
+        age: { type: ["integer", "null"] }
+        gender: { type: ["string", "null"] }
+        bloodGroup: { type: ["string", "null"] }
+        conditions: { type: array, items: { type: string } }
+        allergies: { type: array, items: { type: string } }
+        medications: { type: array, items: { type: string } }
+        emergencyContactName: { type: ["string", "null"] }
+        emergencyContactPhone: { type: ["string", "null"] }
+    EmergencyOffer:
+      type: object
+      required: [offerId, status, offeredAt, expiresAt, emergency, patient]
+      properties:
+        offerId: { type: integer }
+        status: { $ref: "#/components/schemas/OfferStatus" }
+        distanceKm: { type: ["number", "null"] }
+        offeredAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        respondedAt: { type: ["string", "null"], format: date-time }
+        emergency:
+          type: object
+          required: [id, status, hasAudio, createdAt, acceptedByUs]
+          properties:
+            id: { type: integer }
+            status: { $ref: "#/components/schemas/EmergencyStatus" }
+            transcript: { type: ["string", "null"] }
+            triage:
+              oneOf:
+                - $ref: "#/components/schemas/TriageResult"
+                - type: "null"
+            aiBrief: { type: ["string", "null"] }
+            hasAudio: { type: boolean }
+            createdAt: { type: string, format: date-time }
+            acceptedByUs: { type: boolean }
+            acceptedByName: { type: ["string", "null"] }
+        patient: { $ref: "#/components/schemas/EmergencyPatient" }
+        location:
+          oneOf:
+            - $ref: "#/components/schemas/EmergencyLocation"
+            - type: "null"
 
     # ---- AI
     AiChatInput:

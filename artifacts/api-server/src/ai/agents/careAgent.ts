@@ -69,14 +69,14 @@ export function buildCareAgent(trace: Trace) {
     trace.note("emergency", "Emergency escalation", "ok", t.guardrail ?? undefined);
     return {
       intent: "emergency",
-      reply: `This could be an emergency. ${t.recommendedAction} I can also alert your hospital and family right away.`,
+      reply: `This could be an emergency. ${t.recommendedAction} I can alert the nearest hospitals right away.`,
       suggestions: ["Call 108 now", "Share my Pulse Card with the ambulance", "Notify my family"],
       proposed: [
         {
-          tool: "create_care_request",
+          tool: "raise_emergency",
           args: { message: s.input },
-          title: "Alert hospital now (emergency)",
-          summary: "Sends your message, history and allergies to your hospital, marked as an emergency.",
+          title: "Alert nearby hospitals now (SOS)",
+          summary: "Sends an SOS with your history, allergies and location to the nearest hospitals. The first to accept takes your case.",
           risk: "high",
         },
       ],

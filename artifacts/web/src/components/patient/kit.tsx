@@ -173,16 +173,19 @@ export function BottomSheet({
   title,
   description,
   children,
+  elevated,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   title: string;
   description?: string;
   children: ReactNode;
+  /** Stack above full-screen overlays such as the SOS screen. */
+  elevated?: boolean;
 }) {
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="bg-[#fffbf7] border-[#f2e4dc] max-w-lg mx-auto">
+      <DrawerContent className={cn("bg-[#fffbf7] border-[#f2e4dc] max-w-lg mx-auto", elevated && "z-[100]")} overlayClassName={elevated ? "z-[95]" : undefined}>
         <DrawerHeader className="text-left">
           <DrawerTitle className="font-domine text-xl">{title}</DrawerTitle>
           {description && <DrawerDescription>{description}</DrawerDescription>}

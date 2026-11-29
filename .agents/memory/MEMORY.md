@@ -1,3 +1,4 @@
 - [Hackathon constraints](hackathon-constraints.md) — Scaler rules: docker compose on 3000, boot with no keys/.env, demo personas; what must never regress.
 - [Groq model availability](groq-models.md) — only gpt-oss + qwen3.8 (vision) on this key; pool follows Groq's live list; dev/prod Pinecone namespaces.
 - [Next.js on Replit + Docker](nextjs-replit-docker.md) — dev origins for screenshots, build-time rewrites, standalone output paths.
+- [Emergency dispatch](emergency-dispatch.md) — SOS realtime is single-process + polling; per-emergency lock for every transition; audio MIME is sniffed.

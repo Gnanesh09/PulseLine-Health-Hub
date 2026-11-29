@@ -2,7 +2,9 @@ import app from "./app";
 import { backfillVectorIndex } from "./ai/rag";
 import { env } from "./config/env";
 import { logger } from "./lib/logger";
-import { seedIfEmpty } from "./seed";
+import { ensureHospitalNetwork, seedIfEmpty } from "./seed";
+import { startEmergencySweeper } from "./services/emergency";
+import { attachRealtime } from "./services/realtime";
 import { registerTaskHandlers } from "./worker/handlers";
 import { startWorker } from "./worker/queue";
 
@@ -20,12 +22,14 @@ if (Number.isNaN(port) || port <= 0) {
 
 async function main() {
   await seedIfEmpty();
+  await ensureHospitalNetwork();
   registerTaskHandlers();
   await startWorker();
+  startEmergencySweeper();
 
   if (env.sessionSecretIsDefault) logger.warn("SESSION_SECRET not set — using a development default");
 
-  app.listen(port, (err) => {
+  const server = app.listen(port, (err) => {
     if (err) {
       logger.error({ err }, "Error listening on port");
       process.exit(1);
@@ -34,6 +38,7 @@ async function main() {
     // Fire-and-forget: Pinecone index creation can take a while on first run.
     backfillVectorIndex().catch((err) => logger.warn({ err: String(err) }, "Pinecone backfill failed"));
   });
+  attachRealtime(server);
 }
 
 main().catch((err) => {

@@ -16,6 +16,7 @@ import { useAreaGuard } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { GlobalKeyframes, PulseGlyph, Wordmark, iconByName, initials } from "@/components/patient/kit";
 import { NudgeDock } from "@/components/patient/NudgeCard";
+import { SosHeaderButton, SosProvider } from "@/components/patient/sos";
 
 const FALLBACK_NAV = [
   { id: "home", label: "Home", icon: "house", route: "/app", visible: true },
@@ -54,6 +55,7 @@ function Shell({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-30 flex items-center justify-between px-5 pt-4 pb-3 bg-[#fdf8f4]/85 backdrop-blur-xl" data-testid="bar-top">
           <Wordmark size={30} />
           <div className="flex items-center gap-2">
+            <SosHeaderButton />
             {pendingCount > 0 && (
               <Link href="/app/ai?tab=approvals" data-testid="pill-pending-approvals" className="inline-flex items-center gap-1 rounded-full bg-[#fff1cc] px-2.5 py-1.5 text-[12px] font-medium text-[#7a5a00]">
                 <ShieldCheck className="h-3.5 w-3.5" /> {pendingCount} to approve
@@ -93,5 +95,9 @@ function Shell({ children }: { children: ReactNode }) {
 export default function PatientLayout({ children }: { children: ReactNode }) {
   const { ready } = useAreaGuard("patient");
   if (!ready) return <Loading />;
-  return <Shell>{children}</Shell>;
+  return (
+    <SosProvider>
+      <Shell>{children}</Shell>
+    </SosProvider>
+  );
 }
