@@ -1,4 +1,5 @@
 import app from "./app";
+import { backfillVectorIndex } from "./ai/rag";
 import { env } from "./config/env";
 import { logger } from "./lib/logger";
 import { seedIfEmpty } from "./seed";
@@ -30,6 +31,8 @@ async function main() {
       process.exit(1);
     }
     logger.info({ port }, "Server listening");
+    // Fire-and-forget: Pinecone index creation can take a while on first run.
+    backfillVectorIndex().catch((err) => logger.warn({ err: String(err) }, "Pinecone backfill failed"));
   });
 }
 

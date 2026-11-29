@@ -136,6 +136,7 @@ export function buildCareAgent(trace: Trace) {
               role: "system",
               content:
                 "You are PulseLine's care agent planner. Decide which tools (if any) to call to help the user. " +
+                "The relevant records are already provided below, so only call search_records for a genuinely different query. " +
                 "Only propose write tools (needs user approval) when the user clearly wants that outcome or it is clearly helpful (e.g. a reminder after they mention a new prescription). " +
                 `Tools:\n${toolCatalogText()}\n` +
                 'Respond JSON: {"toolCalls":[{"tool":string,"args":object,"why":string}]} — at most 3 calls, [] if none needed. Use ISO datetimes in Asia/Kolkata for "when".',
@@ -148,7 +149,12 @@ export function buildCareAgent(trace: Trace) {
           { purpose: "plan", maxTokens: 500 },
         ),
       );
-      const calls = (data.toolCalls ?? []).filter((c) => getTool(c.tool) && getTool(c.tool)!.audience === "patient").slice(0, 3);
+      const alreadySearched = (s.searchQuery ?? s.input).trim().toLowerCase();
+      const calls = (data.toolCalls ?? [])
+        .filter((c) => getTool(c.tool) && getTool(c.tool)!.audience === "patient")
+        // The retrieve step already ran this search; don't repeat it.
+        .filter((c) => !(c.tool === "search_records" && String(c.args?.query ?? "").trim().toLowerCase() === alreadySearched))
+        .slice(0, 3);
       const toolResults: { tool: string; result: string }[] = [];
       const proposed: ProposedAction[] = [];
       for (const c of calls) {

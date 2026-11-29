@@ -23,7 +23,8 @@ import { requireArea } from "../middlewares/session";
 import { toOrganization, toTask, toUser } from "../services/serializers";
 import { getSettings, updateSettings } from "../services/settings";
 import { getUiConfig, saveUiConfig, SURFACES, type Surface } from "../services/uiConfig";
-import { MODEL_CATALOG, VISION_POOL } from "../ai/models";
+import { MODEL_CATALOG, modelInfo, VISION_POOL } from "../ai/models";
+import { chatCapable, listGroqModels } from "../ai/groqModels";
 import { getModelState } from "../ai/groq";
 import { enqueue } from "../worker/queue";
 
@@ -114,7 +115,7 @@ router.put("/admin/settings", async (req, res): Promise<void> => {
       "Can't switch to production: PULSELINE_ADMIN_PASSWORD is not set, so nobody could sign in to this console afterwards.",
     );
   }
-  const known = new Set(MODEL_CATALOG.filter((m) => !m.vision).map((m) => m.id));
+  const known = new Set(MODEL_CATALOG.filter((m) => m.tier !== "vision").map((m) => m.id));
   if (body.modelPool) {
     const pool = body.modelPool.filter((m) => known.has(m));
     if (!pool.length) throw new HttpError(400, "Keep at least one text model in the pool");
@@ -288,16 +289,32 @@ router.get("/admin/ai/models", async (_req, res): Promise<void> => {
     .groupBy(llmCallsTable.model);
   const byModel = new Map(stats.map((s) => [s.model, s]));
   const now = Date.now();
+  // Live Groq list: catalogue models the key can't use are flagged, and new
+  // chat models Groq has added show up automatically (as fallbacks).
+  const live = await listGroqModels();
+  const liveIds = live ? new Set(live.map((m) => m.id)) : null;
+  const discovered = live
+    ? chatCapable(live)
+        .filter((id) => !MODEL_CATALOG.some((m) => m.id === id))
+        .map((id) => modelInfo(id))
+    : [];
   res.json(
-    MODEL_CATALOG.map((m) => {
+    [...MODEL_CATALOG, ...discovered].map((m) => {
       const st = getModelState(m.id);
+      const onAccount = !liveIds || liveIds.has(m.id);
       return {
         id: m.id,
         tier: m.tier,
-        available: !!env.groqApiKey && st.cooldownUntil <= now,
-        inPool: m.vision ? VISION_POOL.includes(m.id) : settings.modelPool.includes(m.id),
+        available: !!env.groqApiKey && onAccount && st.cooldownUntil <= now,
+        inPool: m.tier === "vision" || (m.vision && !settings.modelPool.includes(m.id))
+          ? VISION_POOL.includes(m.id)
+          : settings.modelPool.includes(m.id) || !MODEL_CATALOG.includes(m),
         cooldownUntil: st.cooldownUntil > now ? new Date(st.cooldownUntil).toISOString() : null,
-        lastError: env.groqApiKey ? st.lastError : "GROQ_API_KEY not set",
+        lastError: !env.groqApiKey
+          ? "GROQ_API_KEY not set"
+          : !onAccount
+            ? "Not available on this Groq key"
+            : st.lastError,
         calls24h: byModel.get(m.id)?.calls ?? 0,
         rateLimited24h: byModel.get(m.id)?.limited ?? 0,
         inputPricePerM: m.inputPricePerM,

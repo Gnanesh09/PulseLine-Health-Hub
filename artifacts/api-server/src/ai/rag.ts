@@ -51,6 +51,15 @@ async function ensureIndex(pc: Pinecone): Promise<void> {
   return indexReady;
 }
 
+/**
+ * One namespace per patient. Development and production databases reuse the
+ * same patient ids, so non-production namespaces get a prefix to keep the two
+ * apart when they share one Pinecone index.
+ */
+export function patientNamespace(patientId: number): string {
+  return `${env.nodeEnv === "production" ? "" : "dev-"}patient-${patientId}`;
+}
+
 export function chunkText(text: string, size = 900, overlap = 150): string[] {
   const clean = text.replace(/\s+/g, " ").trim();
   if (!clean) return [];
@@ -78,7 +87,7 @@ export async function indexRecord(record: {
     const body = [record.title, record.aiSummary ?? "", record.extractedText ?? ""].join("\n");
     const chunks = chunkText(body).slice(0, 40);
     if (!chunks.length) return false;
-    const index = pc.index({ name: env.pineconeIndex, namespace: `patient-${record.patientId}` });
+    const index = pc.index({ name: env.pineconeIndex, namespace: patientNamespace(record.patientId) });
     await index.upsertRecords({
       records: chunks.map((c, i) => ({
         _id: `rec-${record.id}-${i}`,
@@ -95,11 +104,33 @@ export async function indexRecord(record: {
   }
 }
 
+/**
+ * Index ready records that never reached Pinecone (seeded data, records
+ * analysed before a key was added, or past indexing failures). Runs once in
+ * the background at startup; harmless when there is nothing to do.
+ */
+export async function backfillVectorIndex(): Promise<number> {
+  if (!pinecone()) return 0;
+  const pending = await db
+    .select()
+    .from(recordsTable)
+    .where(and(eq(recordsTable.status, "ready"), eq(recordsTable.vectorIndexed, false)))
+    .limit(200);
+  let done = 0;
+  for (const rec of pending) {
+    if (!(await indexRecord(rec))) continue;
+    await db.update(recordsTable).set({ vectorIndexed: true }).where(eq(recordsTable.id, rec.id));
+    done++;
+  }
+  if (done) logger.info({ records: done }, "Pinecone backfill complete");
+  return done;
+}
+
 export async function deleteRecordVectors(patientId: number, recordId: number): Promise<void> {
   const pc = pinecone();
   if (!pc) return;
   try {
-    const index = pc.index({ name: env.pineconeIndex, namespace: `patient-${patientId}` });
+    const index = pc.index({ name: env.pineconeIndex, namespace: patientNamespace(patientId) });
     await index.deleteMany({ ids: Array.from({ length: 40 }, (_, i) => `rec-${recordId}-${i}`) });
   } catch (err) {
     logger.warn({ err: String(err) }, "Pinecone delete failed");
@@ -185,16 +216,18 @@ export async function retrieve(
   if (pc) {
     try {
       await ensureIndex(pc);
-      const index = pc.index({ name: env.pineconeIndex, namespace: `patient-${patientId}` });
+      const index = pc.index({ name: env.pineconeIndex, namespace: patientNamespace(patientId) });
       const res = await index.searchRecords({
         query: { inputs: { text: query }, topK: k },
         fields: ["chunk_text", "record_id", "title"],
       });
       const hits = res.result?.hits ?? [];
       if (hits.length) {
+        // Visit summaries live in Postgres only; merge the relevant ones in.
+        const visits = (await keywordSearch(patientId, query, k)).filter((p) => p.sourceType === "visit").slice(0, 2);
         return {
           backend: "pinecone",
-          passages: hits.map((h) => {
+          passages: [...hits.map((h) => {
             const f = (h.fields ?? {}) as Record<string, unknown>;
             return {
               sourceType: "record" as const,
@@ -203,7 +236,7 @@ export async function retrieve(
               text: String(f.chunk_text ?? ""),
               score: h._score ?? 0,
             };
-          }),
+          }), ...visits],
         };
       }
     } catch (err) {

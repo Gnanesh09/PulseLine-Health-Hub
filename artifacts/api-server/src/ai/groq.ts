@@ -1,6 +1,7 @@
 import { env } from "../config/env";
 import { logger } from "../lib/logger";
 import { getSettings } from "../services/settings";
+import { resolvePool } from "./groqModels";
 import { costFor, VISION_POOL } from "./models";
 import type { Trace } from "./tracer";
 
@@ -76,6 +77,15 @@ export async function chat(
     const fastFirst = ["llama-3.1-8b-instant", "openai/gpt-oss-20b"].filter((m) => pool.includes(m));
     pool = [...fastFirst, ...pool.filter((m) => !fastFirst.includes(m))];
   }
+  // Follow Groq's live model list: drop models this key can't use and, for
+  // text, append any other available chat model as a last resort.
+  pool = await resolvePool(pool, !opts.vision);
+  if (!pool.length) {
+    trace.degraded = true;
+    throw new Error(
+      opts.vision ? "No Groq model that can read images is available on this key" : "No Groq chat model is available on this key",
+    );
+  }
 
   // Models on cooldown go to the back of the line (still tried as a last resort).
   const now = Date.now();
@@ -127,8 +137,10 @@ export async function chat(
         if (res.status === 401) {
           throw new Error("GROQ_API_KEY was rejected by Groq (401)");
         }
-        // Model removed/decommissioned or bad request for this model: cool it down briefly.
-        cooldown(model, res.status >= 500 ? 30_000 : 10 * 60_000, `${res.status}`);
+        // 404 = model retired or not on this account: park it for hours.
+        // 5xx = transient. Other 4xx = this model rejected the request shape.
+        const wait = res.status === 404 ? 6 * 60 * 60_000 : res.status >= 500 ? 30_000 : 10 * 60_000;
+        cooldown(model, wait, res.status === 404 ? "not available on this Groq key" : `${res.status}`);
         trace.recordLlmCall({
           model,
           purpose: opts.purpose,

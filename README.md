@@ -64,7 +64,7 @@ Demo accounts share the password `pulseline123`. The admin password is whatever 
 | Piece | What it does |
 | --- | --- |
 | **LangGraph agents** | Care agent (guard → understand → retrieve → plan → respond), record agent (OCR → extract → index), doctor brief and Q&A, visit closing, evals. |
-| **Groq** | All LLM calls. On a rate limit or error, the call moves to the next model in the pool and the model cools down. The pool is editable in the admin console. |
+| **Groq** | All LLM calls. On a rate limit or error, the call moves to the next model in the pool and the model cools down. The pool follows Groq's live model list: retired models are skipped, new chat models are added as last-resort fallbacks. The order is editable in the admin console. Image OCR uses a vision-capable model (currently `qwen/qwen3.8-27b`). |
 | **Guardrails** | Deterministic red-flag rules (chest pain, stroke signs, suicidal thoughts...) run before any model and cannot be overridden by it. |
 | **Human in the loop** | Any tool that writes data becomes an approval card; nothing is changed until the user approves. |
 | **Background worker** | A Postgres-backed job queue (`FOR UPDATE SKIP LOCKED`, retries) runs OCR, briefs, evals and judging without blocking requests. |
