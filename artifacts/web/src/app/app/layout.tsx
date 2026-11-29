@@ -15,7 +15,6 @@ import {
 import { useAreaGuard } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { GlobalKeyframes, PulseGlyph, Wordmark, iconByName, initials } from "@/components/patient/kit";
-import { NudgeDock } from "@/components/patient/NudgeCard";
 import { SosHeaderButton, SosProvider } from "@/components/patient/sos";
 
 const FALLBACK_NAV = [
@@ -28,12 +27,11 @@ const FALLBACK_NAV = [
 
 function Loading() {
   return (
-    <div className="min-h-[100dvh] grid place-items-center bg-[#fdf8f4]">
+    <div className="grid min-h-[100dvh] place-items-center bg-canvas">
       <GlobalKeyframes />
-      <div className="flex flex-col items-center gap-4">
-        <Image src="/pulselinelogo2.png" alt="" width={64} height={64} className="animate-[pl-breathe_1.8s_ease-in-out_infinite]" />
-        <PulseGlyph className="w-40 h-8" animate />
-        <div className="text-sm text-muted-foreground">Opening your health line</div>
+      <div className="flex flex-col items-center gap-3">
+        <Image src="/pulselinelogo2.png" alt="" width={56} height={56} className="animate-[pl-breathe_1.8s_ease-in-out_infinite]" />
+        <PulseGlyph className="h-6 w-32" animate />
       </div>
     </div>
   );
@@ -46,48 +44,84 @@ function Shell({ children }: { children: ReactNode }) {
   const pending = useListAgentActions({ status: "pending" }, { query: { queryKey: getListAgentActionsQueryKey({ status: "pending" }), refetchInterval: 30000 } });
   const items = (nav.data?.navItems?.length ? nav.data.navItems : FALLBACK_NAV).filter((n) => n.visible);
   const pendingCount = pending.data?.length ?? 0;
-  const isActive = (r: string) => (r === "/app" ? pathname === "/app" : pathname?.startsWith(r));
+  const isActive = (r: string) => (r === "/app" ? pathname === "/app" : !!pathname?.startsWith(r));
+  const name = profile.data?.name;
+
+  const approvals = pendingCount > 0 && (
+    <Link href="/app/ai?tab=approvals" data-testid="pill-pending-approvals" className="tap inline-flex h-9 items-center gap-1.5 rounded-full bg-warn-soft px-3 text-[13px] font-medium text-warn">
+      <ShieldCheck className="h-4 w-4" /> {pendingCount} to approve
+    </Link>
+  );
 
   return (
-    <div className="min-h-[100dvh] bg-[#f6eee8] lg:bg-[radial-gradient(circle_at_15%_20%,#ffe9c2_0,transparent_40%),radial-gradient(circle_at_85%_80%,#ffd9d2_0,transparent_45%),#f6eee8]">
+    <div className="pl-app min-h-[100dvh] bg-canvas text-ink [--pl-dock:76px] lg:[--pl-dock:0px]">
       <GlobalKeyframes />
-      <div className="relative mx-auto min-h-[100dvh] max-w-[560px] bg-[#fdf8f4] lg:my-0 lg:shadow-[0_0_80px_-30px_rgba(120,40,20,0.35)]">
-        <header className="sticky top-0 z-30 flex items-center justify-between px-5 pt-4 pb-3 bg-[#fdf8f4]/85 backdrop-blur-xl" data-testid="bar-top">
-          <Wordmark size={30} />
+
+      {/* Desktop: compact sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-surface lg:flex" data-testid="nav-side">
+        <div className="flex items-center justify-between gap-2 px-5 pb-4 pt-5"><Wordmark size={28} /><SosHeaderButton /></div>
+        <nav className="flex-1 space-y-1 px-3">
+          {items.map((it) => {
+            const Icon = iconByName(it.icon);
+            const active = isActive(it.route);
+            return (
+              <Link
+                key={it.id}
+                href={it.route}
+                aria-current={active ? "page" : undefined}
+                className={cn("flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] transition-colors", active ? "bg-brand-soft font-semibold text-brand-ink" : "text-ink-2 hover:bg-subtle")}
+                data-testid={`nav-side-${it.id}`}
+              >
+                <Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.8} />
+                {it.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="space-y-2 border-t border-line p-3">
+          {approvals}
+          <Link href="/app/profile" className={cn("flex h-14 items-center gap-3 rounded-xl px-2 hover:bg-subtle", isActive("/app/profile") && "bg-subtle")} data-testid="link-side-profile">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f53b2a] text-[14px] font-semibold text-white">{initials(name)}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[14px] font-medium text-ink">{name ?? "Profile"}</span>
+              <span className="block text-[12px] text-ink-3">Profile</span>
+            </span>
+          </Link>
+        </div>
+      </aside>
+
+      <div className="lg:pl-60">
+        {/* Phone: slim top bar */}
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line/60 bg-canvas/90 px-4 backdrop-blur-xl lg:hidden" data-testid="bar-top">
+          <Wordmark size={26} />
           <div className="flex items-center gap-2">
             <SosHeaderButton />
-            {pendingCount > 0 && (
-              <Link href="/app/ai?tab=approvals" data-testid="pill-pending-approvals" className="inline-flex items-center gap-1 rounded-full bg-[#fff1cc] px-2.5 py-1.5 text-[12px] font-medium text-[#7a5a00]">
-                <ShieldCheck className="h-3.5 w-3.5" /> {pendingCount} to approve
-              </Link>
-            )}
-            <Link href="/app/profile" data-testid="link-avatar" className="grid h-10 w-10 place-items-center rounded-full bg-[#f53b2a] text-white font-museo font-bold ring-4 ring-[#ffe8a3]">
-              {initials(profile.data?.name)}
+            {approvals}
+            <Link href="/app/profile" data-testid="link-avatar" aria-label="Profile" className="grid h-11 w-11 place-items-center rounded-full">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-[#f53b2a] text-[13px] font-semibold text-white">{initials(name)}</span>
             </Link>
           </div>
         </header>
 
-        <main className="px-4 pb-48">{children}</main>
-
-        <div className="fixed inset-x-0 bottom-0 z-40 pointer-events-none">
-          <div className="mx-auto max-w-[560px] px-3 pb-[max(12px,env(safe-area-inset-bottom))] space-y-2">
-            <NudgeDock />
-            <nav className="pointer-events-auto flex items-center justify-around rounded-[28px] bg-white/90 backdrop-blur-xl border border-[#f0e2d9] px-2 py-2 shadow-[0_20px_40px_-20px_rgba(120,40,20,0.35)]" data-testid="nav-bottom">
-              {items.map((it) => {
-                const Icon = iconByName(it.icon);
-                const active = isActive(it.route);
-                return (
-                  <Link key={it.id} href={it.route} className="relative flex flex-1 flex-col items-center gap-0.5 py-1.5" data-testid={`nav-${it.id}`}>
-                    {active && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-[20px] bg-[#fff1ee]" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-                    <Icon className={cn("relative h-[21px] w-[21px] transition-colors", active ? "text-[#f53b2a]" : "text-[#8b7f85]")} strokeWidth={active ? 2.3 : 1.8} />
-                    <span className={cn("relative text-[10.5px]", active ? "text-[#c4281a] font-semibold" : "text-[#8b7f85]")}>{it.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-        </div>
+        <main className="mx-auto w-full max-w-[720px] px-4 pb-[calc(var(--pl-dock)+24px)] pt-3 lg:px-8 lg:pb-12 lg:pt-8">{children}</main>
       </div>
+
+      {/* Phone: bottom tab bar */}
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden" data-testid="nav-bottom">
+        <div className="mx-auto flex max-w-[560px]">
+          {items.map((it) => {
+            const Icon = iconByName(it.icon);
+            const active = isActive(it.route);
+            return (
+              <Link key={it.id} href={it.route} aria-current={active ? "page" : undefined} className="relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1" data-testid={`nav-${it.id}`}>
+                {active && <motion.span layoutId="nav-pill" className="absolute top-0 h-0.5 w-8 rounded-full bg-[#f53b2a]" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                <Icon className={cn("h-[22px] w-[22px]", active ? "text-[#f53b2a]" : "text-ink-3")} strokeWidth={active ? 2.2 : 1.8} />
+                <span className={cn("max-w-full truncate px-1 text-[11px]", active ? "font-semibold text-brand-ink" : "text-ink-3")}>{it.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

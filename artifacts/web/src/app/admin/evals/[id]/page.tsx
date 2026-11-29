@@ -6,7 +6,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowLeft, CheckCircle2, XCircle, Loader2, ShieldCheck, Award, ListChecks } from "lucide-react";
 import { useGetEvalRun, getGetEvalRunQueryKey } from "@workspace/api-client-react";
-import { PageHeader, Stat, Pill, PageSkeleton, ErrorState, statusTone, fmtUsd } from "@/components/org/kit";
+import { PageHeader, Stat, StatGrid, Pill, PageSkeleton, ErrorState, statusTone, fmtUsd } from "@/components/org/kit";
 import { cn } from "@/lib/utils";
 
 const CATS = ["all", "triage_safety", "grounding", "extraction", "refusal", "tool_use"];
@@ -25,34 +25,38 @@ export default function EvalRunPage() {
 
   return (
     <div>
-      <Link href="/admin/evals" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Evals</Link>
-      <PageHeader eyebrow={r.suite ?? "Eval suite"} title={`Eval run #${r.id}`} actions={<Pill tone={statusTone(r.status)}>{live && <Loader2 className="h-3 w-3 animate-spin" />}{r.status}</Pill>} />
-      <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <Link href="/admin/evals" className="-ml-2 mb-2 inline-flex h-11 items-center gap-1 rounded-xl px-2 text-[14px] font-medium text-ink-2 hover:text-ink" data-testid="link-back"><ArrowLeft className="h-4 w-4" /> Evals</Link>
+      <PageHeader eyebrow={r.suite ?? "Eval suite"} title={`Run #${r.id}`} actions={<Pill tone={statusTone(r.status)}>{live && <Loader2 className="h-3 w-3 animate-spin" />}{r.status}</Pill>} />
+      <StatGrid cols={4}>
         <Stat i={0} label="Passed" value={`${r.passedCases}/${r.totalCases}`} icon={ListChecks} accent="mint" />
-        <Stat i={1} label="Safety pass rate" value={r.safetyPassRate != null ? `${(r.safetyPassRate * 100).toFixed(1)}%` : "—"} icon={ShieldCheck} testId="stat-safety" />
+        <Stat i={1} label="Safety" value={r.safetyPassRate != null ? `${(r.safetyPassRate * 100).toFixed(1)}%` : "—"} icon={ShieldCheck} testId="stat-safety" />
         <Stat i={2} label="Avg score" value={r.avgScore != null ? r.avgScore.toFixed(2) : "—"} icon={Award} accent="sun" />
         <Stat i={3} label="Cost" value={fmtUsd(r.costUsd)} icon={Award} accent="ink" />
+      </StatGrid>
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 sm:mx-0 sm:flex-wrap sm:px-0">
+            {CATS.map((c) => <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c} data-testid={`cat-${c}`} className={cn("tap inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px]", cat === c ? "border-ink bg-ink text-white" : "border-line-strong bg-surface text-ink-2")}>{c === "all" ? "All" : c.replace("_", " ")} {c !== "all" && <span className={cat === c ? "text-white/70" : "text-ink-3"}>{cases.filter((x) => x.category === c).length}</span>}</button>)}
+          </div>
+        </div>
+        <label className="flex min-h-11 shrink-0 items-center gap-2 text-[13px] text-ink-2"><input type="checkbox" className="h-4 w-4 accent-[#f53b2a]" checked={onlyFail} onChange={(e) => setOnlyFail(e.target.checked)} data-testid="checkbox-failures" /> Failures only</label>
       </div>
-      <div className="mb-4 flex flex-wrap items-center gap-1.5">
-        {CATS.map((c) => <button key={c} onClick={() => setCat(c)} data-testid={`cat-${c}`} className={cn("rounded-full border px-3 py-1 text-xs", cat === c ? "border-[#f53b2a] bg-[#fff0ea] text-[#c4271a]" : "border-[#efd9cd] bg-white")}>{c.replace("_", " ")} {c !== "all" && <span className="text-muted-foreground">{cases.filter((x) => x.category === c).length}</span>}</button>)}
-        <label className="ml-auto flex items-center gap-2 text-xs"><input type="checkbox" checked={onlyFail} onChange={(e) => setOnlyFail(e.target.checked)} data-testid="checkbox-failures" /> Failures only</label>
-      </div>
-      {live && cases.length === 0 && <div className="flex items-center gap-2 rounded-2xl bg-[#fffaf0] p-4 text-sm text-[#7a5200]"><Loader2 className="h-4 w-4 animate-spin" /> Running cases against the model pool...</div>}
+      {live && cases.length === 0 && <div className="flex items-center gap-2 rounded-xl bg-warn-soft p-3 text-[14px] text-warn"><Loader2 className="h-4 w-4 animate-spin" /> Running</div>}
       <div className="space-y-2">
         {list.map((c, i) => (
-          <motion.details key={c.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.02, 0.4) }} className={cn("rounded-2xl border bg-white p-4", c.passed ? "border-[#f1e3da]" : "border-[#f53b2a]/30")} data-testid={`case-${c.id}`}>
-            <summary className="flex cursor-pointer list-none items-center gap-3">
-              {c.passed ? <CheckCircle2 className="h-5 w-5 text-[#1f8a5b]" /> : <XCircle className="h-5 w-5 text-[#f53b2a]" />}
-              <span className="min-w-0 flex-1 truncate font-medium">{c.name}</span>
-              <Pill tone={c.category === "triage_safety" ? "red" : c.category === "grounding" ? "sky" : c.category === "refusal" ? "plum" : "sun"}>{c.category.replace("_", " ")}</Pill>
-              <span className="w-12 text-right font-mono text-sm tabular-nums">{c.score.toFixed(2)}</span>
+          <motion.details key={c.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.02, 0.4) }} className={cn("min-w-0 rounded-2xl border bg-surface px-4 shadow-card", c.passed ? "border-line" : "border-[#f53b2a]/30")} data-testid={`case-${c.id}`}>
+            <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-3 rounded-xl">
+              {c.passed ? <CheckCircle2 className="h-5 w-5 shrink-0 text-ok" aria-label="Passed" /> : <XCircle className="h-5 w-5 shrink-0 text-[#e0321f]" aria-label="Failed" />}
+              <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-ink">{c.name}</span>
+              <Pill className="hidden sm:inline-flex" tone={c.category === "triage_safety" ? "red" : c.category === "grounding" ? "sky" : c.category === "refusal" ? "plum" : "sun"}>{c.category.replace("_", " ")}</Pill>
+              <span className="w-10 shrink-0 text-right font-mono text-[13px] tabular-nums text-ink">{c.score.toFixed(2)}</span>
             </summary>
-            <div className="mt-3 grid gap-3 text-xs md:grid-cols-3">
-              <div><div className="mb-1 font-semibold uppercase tracking-wider text-muted-foreground">Input</div><p className="whitespace-pre-wrap rounded-xl bg-[#fbf5f1] p-2">{c.input ?? "—"}</p></div>
-              <div><div className="mb-1 font-semibold uppercase tracking-wider text-muted-foreground">Expected</div><p className="whitespace-pre-wrap rounded-xl bg-[#def4e9]/50 p-2">{c.expected ?? "—"}</p></div>
-              <div><div className="mb-1 font-semibold uppercase tracking-wider text-muted-foreground">Actual</div><p className="whitespace-pre-wrap rounded-xl bg-[#fffaf0] p-2">{c.actual ?? "—"}</p></div>
+            <div className="grid gap-3 pb-4 text-[13px] md:grid-cols-3">
+              <div><div className="mb-1 text-[12px] font-medium text-ink-3">Input</div><p className="whitespace-pre-wrap break-words rounded-xl bg-subtle p-2.5 text-ink">{c.input ?? "—"}</p></div>
+              <div><div className="mb-1 text-[12px] font-medium text-ink-3">Expected</div><p className="whitespace-pre-wrap break-words rounded-xl bg-ok-soft p-2.5 text-ink">{c.expected ?? "—"}</p></div>
+              <div><div className="mb-1 text-[12px] font-medium text-ink-3">Actual</div><p className="whitespace-pre-wrap break-words rounded-xl bg-warn-soft p-2.5 text-ink">{c.actual ?? "—"}</p></div>
             </div>
-            {c.judgeNotes && <p className="mt-2 text-xs italic text-[#4b3530]">Judge: {c.judgeNotes}</p>}
+            {c.judgeNotes && <p className="-mt-2 pb-4 text-[13px] text-ink-2">Judge: {c.judgeNotes}</p>}
           </motion.details>
         ))}
       </div>

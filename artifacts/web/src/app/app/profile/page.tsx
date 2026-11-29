@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, Droplet, LogOut, Pencil, Phone, ShieldAlert, FlaskConical } from "lucide-react";
+import { Copy, Droplet, LogOut, Pencil, Phone, FlaskConical } from "lucide-react";
 import {
   getGetMyProfileQueryKey,
   getGetPulseCardQueryKey,
@@ -17,7 +17,7 @@ import {
   type PatientProfile,
 } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
-import { BottomSheet, ErrorState, Field, PillButton, Shimmer, errMsg, fieldCls } from "@/components/patient/kit";
+import { BottomSheet, ErrorState, Field, ListGroup, PageHeader, PillButton, RowsSkeleton, SectionHeader, Shimmer, errMsg, fieldCls } from "@/components/patient/kit";
 
 function EditSheet({ p, open, onOpenChange }: { p: PatientProfile; open: boolean; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient();
@@ -53,14 +53,27 @@ function EditSheet({ p, open, onOpenChange }: { p: PatientProfile; open: boolean
       <form onSubmit={submit} className="space-y-3">
         {inp("name", "Name")}
         {inp("phone", "Phone", { type: "tel" })}
-        <div className="grid grid-cols-3 gap-2">{inp("city", "City")}{inp("state", "State")}{inp("pincode", "Pincode")}</div>
-        <div className="grid grid-cols-3 gap-2">{inp("bloodGroup", "Blood")}{inp("heightCm", "Height cm", { type: "number" })}{inp("weightKg", "Weight kg", { type: "number" })}</div>
+        <div className="grid grid-cols-2 gap-2">{inp("city", "City")}{inp("state", "State")}</div>
+        {inp("pincode", "Pincode")}
+        {inp("bloodGroup", "Blood group")}
+        <div className="grid grid-cols-2 gap-2">{inp("heightCm", "Height (cm)", { type: "number" })}{inp("weightKg", "Weight (kg)", { type: "number" })}</div>
         {inp("conditions", "Conditions", { placeholder: "Diabetes, Hypertension" })}
         {inp("allergies", "Allergies", { placeholder: "Penicillin" })}
-        <div className="grid grid-cols-2 gap-2">{inp("emergencyContactName", "Emergency contact")}{inp("emergencyContactPhone", "Their phone", { type: "tel" })}</div>
-        <PillButton type="submit" className="w-full py-3.5" disabled={upd.isPending} testId="button-save-profile">{upd.isPending ? "Saving..." : "Save"}</PillButton>
+        {inp("emergencyContactName", "Emergency contact")}
+        {inp("emergencyContactPhone", "Emergency phone", { type: "tel" })}
+        <PillButton type="submit" size="lg" className="w-full" disabled={upd.isPending} testId="button-save-profile">{upd.isPending ? "Saving..." : "Save"}</PillButton>
       </form>
     </BottomSheet>
+  );
+}
+
+function InfoRow({ label, value, testId, trailing }: { label: string; value: React.ReactNode; testId?: string; trailing?: React.ReactNode }) {
+  return (
+    <div className="flex min-h-[52px] items-center gap-3 px-4 py-2.5">
+      <span className="w-24 shrink-0 text-[14px] text-ink-3">{label}</span>
+      <span className="min-w-0 flex-1 break-words text-right line-clamp-2 text-[15px] text-ink" data-testid={testId}>{value || "—"}</span>
+      {trailing}
+    </div>
   );
 }
 
@@ -69,73 +82,80 @@ export default function ProfilePage() {
   const qc = useQueryClient();
   const { toast } = useToast();
   const [edit, setEdit] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const profile = useGetMyProfile();
   const card = useGetPulseCard();
   const status = useGetSystemStatus();
   const logout = useLogout({ mutation: { onSettled: () => { qc.clear(); router.push("/signin"); } } });
 
-  if (profile.isLoading || card.isLoading) return <div className="space-y-3"><Shimmer className="h-[420px]" /><Shimmer className="h-32" /></div>;
+  if (profile.isLoading || card.isLoading) return <div className="space-y-4"><Shimmer className="h-7 w-32 rounded-lg" /><Shimmer className="h-40" /><RowsSkeleton rows={3} /></div>;
   if (profile.isError || !profile.data) return <ErrorState onRetry={() => profile.refetch()} />;
   const p = profile.data;
   const c = card.data;
+  const blood = c?.bloodGroup || p.bloodGroup;
 
   return (
-    <div className="pt-1 space-y-5">
-      {status.data?.mode === "test" && (
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-[#fff1cc] px-3 py-1 text-[12px] font-medium text-[#7a5a00]" data-testid="badge-test-mode"><FlaskConical className="h-3.5 w-3.5" /> Test mode · v{status.data.version}</div>
-      )}
+    <div className="space-y-5">
+      <PageHeader
+        title="Profile"
+        action={<PillButton size="sm" variant="outline" onClick={() => setEdit(true)} testId="button-edit-profile"><Pencil className="h-4 w-4" /> Edit</PillButton>}
+        meta={status.data?.mode === "test" ? <span className="inline-flex items-center gap-1" data-testid="badge-test-mode"><FlaskConical className="h-3.5 w-3.5" /> Test mode · v{status.data.version}</span> : undefined}
+      />
 
-      <motion.div initial={{ opacity: 0, rotateX: 12, y: 20 }} animate={{ opacity: 1, rotateX: 0, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} className="relative overflow-hidden rounded-[32px] bg-[linear-gradient(160deg,#f53b2a_0%,#ff6a4a_55%,#ffb347_100%)] p-5 text-white shadow-[0_30px_60px_-28px_rgba(245,59,42,0.8)]" data-testid="card-pulse">
-        <svg viewBox="0 0 400 60" className="absolute left-0 right-0 top-24 w-full opacity-20" fill="none"><path d="M0 30 H120 L132 8 L146 52 L160 2 L174 46 L186 30 H400" stroke="white" strokeWidth="3" /></svg>
-        <div className="relative flex items-start justify-between">
-          <div>
-            <div className="font-museo text-[15px] font-bold">pulseline card</div>
-            <div className="font-domine text-[24px] font-bold mt-2 leading-tight" data-testid="text-card-name">{c?.name || p.name}</div>
-            <button onClick={() => { navigator.clipboard?.writeText(p.pulseId); toast({ title: "PulseLine ID copied" }); }} className="mt-1 inline-flex items-center gap-1.5 font-mono text-[13px] text-white/85" data-testid="button-copy-pulseid">{p.pulseId} <Copy className="h-3 w-3" /></button>
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="relative overflow-hidden rounded-3xl bg-[linear-gradient(150deg,#f53b2a_0%,#ff6a4a_60%,#ff9a4a_100%)] p-4 text-white shadow-float" data-testid="card-pulse">
+        <div className="flex items-center gap-4">
+          <div className="min-w-0 flex-1">
+            <div className="font-museo text-[13px] font-bold opacity-90">Pulse Card</div>
+            <div className="mt-1 truncate font-domine text-[20px] font-bold leading-tight" data-testid="text-card-name">{c?.name || p.name}</div>
+            <button onClick={() => { navigator.clipboard?.writeText(p.pulseId); toast({ title: "ID copied" }); }} className="-ml-2 mt-0.5 inline-flex h-11 items-center gap-1.5 rounded-lg px-2 font-mono text-[13px] text-white/90" data-testid="button-copy-pulseid" aria-label="Copy PulseLine ID">
+              {p.pulseId} <Copy className="h-3.5 w-3.5" />
+            </button>
+            {blood && <div className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-[13px] font-semibold"><Droplet className="h-3.5 w-3.5" /><span data-testid="text-blood-group">{blood}</span></div>}
           </div>
-          {(c?.bloodGroup || p.bloodGroup) && <div className="rounded-2xl bg-white/20 px-3 py-2 text-center backdrop-blur"><Droplet className="mx-auto h-4 w-4" /><div className="font-museo font-bold text-lg leading-none mt-1" data-testid="text-blood-group">{c?.bloodGroup || p.bloodGroup}</div></div>}
+          <button onClick={() => setQrOpen(true)} className="shrink-0 rounded-2xl bg-white p-2" aria-label="Show QR code" data-testid="qr-pulse">
+            {c ? <QRCodeSVG value={c.qrPayload} size={108} fgColor="#231f24" bgColor="#ffffff" level="M" /> : <div className="grid h-[108px] w-[108px] place-items-center text-[12px] text-ink-3">Unavailable</div>}
+          </button>
         </div>
-        <div className="relative mt-5 flex justify-center">
-          <div className="rounded-[26px] bg-[#fffbf5] p-4" data-testid="qr-pulse">
-            {c ? <QRCodeSVG value={c.qrPayload} size={196} fgColor="#231f24" bgColor="#fffbf5" level="M" /> : <div className="h-[196px] w-[196px] grid place-items-center text-[#231f24] text-sm">Card unavailable</div>}
-          </div>
-        </div>
-        <div className="relative mt-3 text-center text-[12.5px] text-white/85">Show this at the hospital. The doctor scans it to see your whole line.</div>
       </motion.div>
 
-      <div className="grid grid-cols-2 gap-2.5">
-        <div className="rounded-3xl bg-[#fff4f1] p-4">
-          <div className="flex items-center gap-1 text-[11px] uppercase tracking-[0.16em] text-[#c4281a]"><ShieldAlert className="h-3.5 w-3.5" /> Allergies</div>
-          <div className="mt-1.5 text-[14px]" data-testid="text-allergies">{(c?.allergies ?? p.allergies).join(", ") || "None known"}</div>
-        </div>
-        <div className="rounded-3xl bg-[#fffaea] p-4">
-          <div className="text-[11px] uppercase tracking-[0.16em] text-[#7a5a00]">Conditions</div>
-          <div className="mt-1.5 text-[14px]" data-testid="text-conditions">{(c?.conditions ?? p.conditions).join(", ") || "None listed"}</div>
-        </div>
-        <div className="col-span-2 flex items-center gap-3 rounded-3xl bg-white border border-[#f1e4dc] p-4">
-          <div className="grid h-10 w-10 place-items-center rounded-full bg-[#231f24] text-white"><Phone className="h-4 w-4" /></div>
-          <div className="flex-1 min-w-0">
-            <div className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">Emergency contact</div>
-            <div className="text-[14px] font-medium truncate" data-testid="text-emergency">{p.emergencyContactName ? `${p.emergencyContactName} · ${p.emergencyContactPhone || ""}` : "Not set"}</div>
+      <section>
+        <SectionHeader title="Health" />
+        <ListGroup>
+          <InfoRow label="Allergies" value={(c?.allergies ?? p.allergies).join(", ") || "None"} testId="text-allergies" />
+          <InfoRow label="Conditions" value={(c?.conditions ?? p.conditions).join(", ") || "None"} testId="text-conditions" />
+          <InfoRow
+            label="Emergency"
+            value={p.emergencyContactName ? `${p.emergencyContactName}${p.emergencyContactPhone ? ` · ${p.emergencyContactPhone}` : ""}` : "Not set"}
+            testId="text-emergency"
+            trailing={p.emergencyContactPhone ? (
+              <a href={`tel:${p.emergencyContactPhone}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-ink" aria-label="Call emergency contact" data-testid="link-call-emergency"><Phone className="h-4 w-4" /></a>
+            ) : undefined}
+          />
+        </ListGroup>
+      </section>
+
+      <section>
+        <SectionHeader title="Details" />
+        <ListGroup>
+          <InfoRow label="Email" value={p.email} />
+          <InfoRow label="Phone" value={p.phone} />
+          <InfoRow label="Age" value={p.age ? `${p.age} years` : null} />
+          <InfoRow label="Gender" value={p.gender ? <span className="capitalize">{p.gender}</span> : null} />
+          <InfoRow label="Height · Weight" value={p.heightCm || p.weightKg ? `${p.heightCm ?? "–"} cm · ${p.weightKg ?? "–"} kg` : null} />
+          <InfoRow label="Location" value={[p.city, p.state, p.pincode].filter(Boolean).join(", ") || null} />
+          <InfoRow label="Language" value={p.language} />
+        </ListGroup>
+      </section>
+
+      <PillButton variant="outline" size="lg" className="w-full text-brand-ink" onClick={() => logout.mutate()} disabled={logout.isPending} testId="button-logout"><LogOut className="h-4 w-4" /> Sign out</PillButton>
+
+      <BottomSheet open={qrOpen} onOpenChange={setQrOpen} title="Pulse Card" description={p.pulseId}>
+        <div className="flex justify-center pb-2">
+          <div className="rounded-3xl border border-line bg-white p-4">
+            {c && <QRCodeSVG value={c.qrPayload} size={240} fgColor="#231f24" bgColor="#ffffff" level="M" />}
           </div>
-          {p.emergencyContactPhone && <a href={`tel:${p.emergencyContactPhone}`} className="rounded-full bg-[#f53b2a] px-3 py-1.5 text-[12.5px] text-white" data-testid="link-call-emergency">Call</a>}
         </div>
-      </div>
-
-      <div className="rounded-3xl bg-white border border-[#f1e4dc] divide-y divide-[#f4ebe5]">
-        {[
-          ["Email", p.email], ["Phone", p.phone], ["Age", p.age ? `${p.age} years` : null], ["Gender", p.gender],
-          ["Height / Weight", p.heightCm || p.weightKg ? `${p.heightCm ?? "–"} cm · ${p.weightKg ?? "–"} kg` : null],
-          ["Location", [p.city, p.state, p.pincode].filter(Boolean).join(", ") || null], ["Language", p.language],
-        ].map(([k, v]) => (
-          <div key={k as string} className="flex items-center justify-between px-4 py-3 text-[14px]"><span className="text-muted-foreground">{k}</span><span className="text-right truncate max-w-[60%]">{v || "—"}</span></div>
-        ))}
-      </div>
-
-      <div className="flex gap-2">
-        <PillButton variant="ink" className="flex-1 py-3" onClick={() => setEdit(true)} testId="button-edit-profile"><Pencil className="h-4 w-4" /> Edit profile</PillButton>
-        <PillButton variant="soft" className="py-3" onClick={() => logout.mutate()} disabled={logout.isPending} testId="button-logout"><LogOut className="h-4 w-4" /> Sign out</PillButton>
-      </div>
+      </BottomSheet>
       {edit && <EditSheet p={p} open={edit} onOpenChange={setEdit} />}
     </div>
   );

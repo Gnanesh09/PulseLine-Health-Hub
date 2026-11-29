@@ -32,7 +32,7 @@ export default function OrgSignupPage() {
     );
   };
 
-  const L = ({ children }: { children: React.ReactNode }) => <span className="mb-1.5 block text-xs font-medium text-[#5b3a30]">{children}</span>;
+  const L = ({ children }: { children: React.ReactNode }) => <span className="mb-1.5 block text-xs font-medium text-ink-2">{children}</span>;
 
   return (
     <main className="min-h-[100dvh] bg-[#fdf9f6]">
@@ -56,7 +56,7 @@ export default function OrgSignupPage() {
                   <CheckCircle2 className="h-10 w-10 text-[#f53b2a]" />
                 </motion.div>
                 <h2 className="font-domine text-3xl font-bold">Submitted — awaiting PulseLine approval</h2>
-                <p className="mt-3 text-muted-foreground">
+                <p className="mt-3 text-ink-3">
                   We'll review <b className="text-foreground">{f.organizationName}</b>. Once approved, <b className="text-foreground">{f.email}</b> becomes the organization admin and can add doctors, nurses and front desk staff.
                 </p>
                 <Link href="/signin" className={`${btn.primary} mt-8`} data-testid="link-signin">Go to sign in <ArrowRight className="h-4 w-4" /></Link>
@@ -66,7 +66,7 @@ export default function OrgSignupPage() {
                 <div>
                   <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f53b2a]">Join the network</div>
                   <h1 className="mt-1 font-domine text-3xl font-bold">Register your organization</h1>
-                  <p className="mt-1 text-sm text-muted-foreground">Already registered? <Link href="/signin" className="font-medium text-[#f53b2a] hover:underline">Sign in</Link></p>
+                  <p className="mt-1 text-sm text-ink-3">Already registered? <Link href="/signin" className="font-medium text-[#f53b2a] hover:underline">Sign in</Link></p>
                 </div>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {TYPES.map((t) => (
@@ -74,7 +74,7 @@ export default function OrgSignupPage() {
                       className={cn("rounded-2xl border p-3 text-left transition active:scale-[0.98]", type === t.id ? "border-[#f53b2a] bg-[#fff0ea] ring-4 ring-[#f53b2a]/10" : "border-[#efd9cd] bg-white hover:border-[#f5b8ad]")}>
                       <t.icon className={cn("h-5 w-5", type === t.id ? "text-[#f53b2a]" : "text-[#8a6a60]")} />
                       <div className="mt-2 text-sm font-semibold">{t.label}</div>
-                      <div className="text-[11px] text-muted-foreground">{t.sub}</div>
+                      <div className="text-[11px] text-ink-3">{t.sub}</div>
                     </button>
                   ))}
                 </div>

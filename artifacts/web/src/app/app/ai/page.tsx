@@ -108,7 +108,7 @@ function TypingMode({ conversationId, setConversationId }: { conversationId?: nu
         )}
         <div ref={endRef} />
       </div>
-      <form onSubmit={(e: FormEvent) => { e.preventDefault(); send(text); }} className="sticky bottom-[150px] z-20 flex items-end gap-2 rounded-[26px] bg-white border border-[#efe2da] p-1.5 pl-4 shadow-[0_10px_30px_-18px_rgba(120,40,20,0.4)]">
+      <form onSubmit={(e: FormEvent) => { e.preventDefault(); send(text); }} className="sticky bottom-[calc(var(--pl-dock,0px)+12px)] z-20 flex items-end gap-2 rounded-[26px] bg-white border border-[#efe2da] p-1.5 pl-4 shadow-[0_10px_30px_-18px_rgba(120,40,20,0.4)]">
         <textarea value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }} rows={1} placeholder="Type to PulseLine..." className="flex-1 resize-none bg-transparent py-2.5 text-[15px] focus:outline-none max-h-32" data-testid="input-chat" />
         <motion.button whileTap={{ scale: 0.9 }} type="submit" disabled={!text.trim() || chat.isPending} className="grid h-10 w-10 place-items-center rounded-full bg-[#f53b2a] text-white disabled:opacity-40" data-testid="button-send-chat"><ArrowUp className="h-5 w-5" /></motion.button>
       </form>

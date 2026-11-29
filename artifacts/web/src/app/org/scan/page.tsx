@@ -28,24 +28,24 @@ export default function ScanPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <PageHeader eyebrow="Patient check-in" title="Scan a PulseLine" sub="Point the camera at the patient's PulseLine QR, or type their ID. The visit opens with an AI brief of their entire history." />
-      <div className="grid gap-6 md:grid-cols-[1.2fr_1fr]">
-        <div className="rounded-[28px] border border-[#f1e3da] bg-white p-3">
-          <div className="mb-3 flex gap-1 rounded-full bg-[#fbf1eb] p-1">
+    <div className="mx-auto max-w-3xl">
+      <PageHeader title="Scan patient" />
+      <div className="grid gap-4 md:grid-cols-[1.3fr_1fr]">
+        <div className="rounded-2xl border border-line bg-surface p-3 shadow-card">
+          <div className="mb-3 flex rounded-xl bg-subtle p-1">
             {(["camera", "manual"] as const).map((m) => (
-              <button key={m} onClick={() => setMode(m)} data-testid={`tab-${m}`} className={cn("relative flex-1 rounded-full py-2 text-sm font-medium", mode === m ? "text-[#c4271a]" : "text-muted-foreground")}>
-                {mode === m && <motion.span layoutId="scan-tab" className="absolute inset-0 rounded-full bg-white shadow-sm" />}
+              <button key={m} onClick={() => setMode(m)} data-testid={`tab-${m}`} role="tab" aria-selected={mode === m} className={cn("relative h-9 flex-1 rounded-[10px] text-[14px] font-medium", mode === m ? "text-ink" : "text-ink-3")}>
+                {mode === m && <motion.span layoutId="scan-tab" className="absolute inset-0 rounded-[10px] bg-surface shadow-card" />}
                 <span className="relative inline-flex items-center gap-2">{m === "camera" ? <Camera className="h-4 w-4" /> : <Keyboard className="h-4 w-4" />}{m === "camera" ? "Camera" : "Type ID"}</span>
               </button>
             ))}
           </div>
           <AnimatePresence mode="wait">
             {mode === "camera" ? (
-              <motion.div key="cam" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="relative aspect-square overflow-hidden rounded-[22px] bg-[#2a1410]">
+              <motion.div key="cam" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="relative aspect-square overflow-hidden rounded-xl bg-ink">
                 {camError ? (
                   <div className="grid h-full place-items-center p-8 text-center text-white/80">
-                    <div><CameraOff className="mx-auto mb-3 h-8 w-8" />Camera unavailable. Use "Type ID" instead.</div>
+                    <div><CameraOff className="mx-auto mb-3 h-8 w-8" />Camera unavailable</div>
                   </div>
                 ) : (
                   <Scanner
@@ -65,13 +65,13 @@ export default function ScanPage() {
                   </div>
                 )}
                 {scan.isPending && (
-                  <div className="absolute inset-0 grid place-items-center bg-[#2a1410]/70 text-white"><div className="flex items-center gap-2"><Loader2 className="h-5 w-5 animate-spin" /> Opening visit...</div></div>
+                  <div className="absolute inset-0 grid place-items-center bg-ink/70 text-white"><div className="flex items-center gap-2"><Loader2 className="h-5 w-5 animate-spin" /> Opening visit...</div></div>
                 )}
               </motion.div>
             ) : (
-              <motion.form key="man" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onSubmit={(e) => { e.preventDefault(); go(pulseId); }} className="flex aspect-square flex-col justify-center gap-4 rounded-[22px] bg-[#fffaf5] p-6">
-                <label className="text-xs font-medium text-[#5b3a30]">PulseLine ID</label>
-                <input autoFocus value={pulseId} onChange={(e) => setPulseId(e.target.value.toUpperCase())} placeholder="PL-7K2M-9QX4" className={`${field} text-center font-mono text-2xl tracking-widest`} data-testid="input-pulse-id" />
+              <motion.form key="man" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onSubmit={(e) => { e.preventDefault(); go(pulseId); }} className="flex aspect-square flex-col justify-center gap-3 rounded-xl bg-subtle p-5">
+                <label htmlFor="pulse-id" className="text-[13px] font-medium text-ink-2">PulseLine ID</label>
+                <input id="pulse-id" autoFocus value={pulseId} onChange={(e) => setPulseId(e.target.value.toUpperCase())} placeholder="PL-7K2M-9QX4" className={`${field} h-14 text-center font-mono text-[20px] tracking-widest`} data-testid="input-pulse-id" />
                 <button disabled={!pulseId.trim() || scan.isPending} className={btn.primary} data-testid="button-open-visit">
                   {scan.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />} Open visit
                 </button>
@@ -79,21 +79,12 @@ export default function ScanPage() {
             )}
           </AnimatePresence>
         </div>
-        <div className="space-y-4">
-          <div className="rounded-[22px] border border-[#f1e3da] bg-white p-5">
-            <label className="text-xs font-semibold uppercase tracking-[0.12em] text-[#5b3a30]">Visit reason (optional)</label>
-            <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="Follow-up for HbA1c, breathlessness on climbing stairs" className={`${field} mt-2 resize-none`} data-testid="input-reason" />
+        <div className="space-y-3">
+          <div className="rounded-2xl border border-line bg-surface p-4 shadow-card">
+            <label htmlFor="visit-reason" className="text-[13px] font-medium text-ink-2">Visit reason</label>
+            <textarea id="visit-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="Optional" className={`${field} mt-1.5 h-auto resize-none py-2.5`} data-testid="input-reason" />
           </div>
-          {error && <div className="rounded-xl bg-[#fff0ea] px-4 py-3 text-sm text-[#c4271a]" data-testid="text-scan-error">{error}</div>}
-          <div className="rounded-[22px] bg-[#fff4d6] p-5 text-sm text-[#5c3d00]">
-            <div className="font-semibold">What you'll see in under 5 seconds</div>
-            <ul className="mt-2 space-y-1.5 text-[#7a5200]">
-              <li>Allergies and conditions, front and centre</li>
-              <li>Current medicines and recent lab findings</li>
-              <li>Risks and questions worth asking today</li>
-              <li>Every past visit, from every hospital</li>
-            </ul>
-          </div>
+          {error && <div className="rounded-xl bg-brand-soft px-4 py-3 text-[14px] text-brand-ink" data-testid="text-scan-error">{error}</div>}
         </div>
       </div>
     </div>

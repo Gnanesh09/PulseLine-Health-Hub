@@ -22,7 +22,7 @@ const CONDITIONS = ["Diabetes", "Hypertension", "Heart disease", "Kidney disease
 const ALLERGIES = ["Penicillin", "Sulfa drugs", "Aspirin", "Peanuts", "Dust", "Pollen", "Shellfish", "Latex"];
 const BLOOD = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
 const LANGS = ["English", "Hindi", "Tamil", "Telugu", "Bengali", "Marathi", "Kannada", "Malayalam", "Gujarati"];
-const TOTAL = 7;
+const TOTAL = 10;
 
 type Form = {
   dateOfBirth: string; gender: string; city: string; state: string; pincode: string; language: string;
@@ -39,7 +39,7 @@ function ChipAdder({ value, onChange, presets, testId }: { value: string[]; onCh
       <div className="flex flex-wrap gap-2">{all.map((c) => <Chip key={c} active={value.includes(c)} onClick={() => toggle(c)} testId={`chip-${testId}-${c}`}>{c}</Chip>)}</div>
       <div className="flex gap-2">
         <input value={custom} onChange={(e) => setCustom(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && custom.trim()) { e.preventDefault(); onChange([...value, custom.trim()]); setCustom(""); } }} placeholder="Add another" className={fieldCls} data-testid={`input-${testId}-custom`} />
-        <button type="button" onClick={() => { if (custom.trim()) { onChange([...value, custom.trim()]); setCustom(""); } }} className="grid w-12 shrink-0 place-items-center rounded-2xl bg-[#231f24] text-white" data-testid={`button-${testId}-add`}><Plus className="h-5 w-5" /></button>
+        <button type="button" onClick={() => { if (custom.trim()) { onChange([...value, custom.trim()]); setCustom(""); } }} className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-ink text-white" aria-label="Add" data-testid={`button-${testId}-add`}><Plus className="h-5 w-5" /></button>
       </div>
     </div>
   );
@@ -73,12 +73,15 @@ export default function OnboardingPage() {
 
   const payloadFor = (s: number): PatientProfileUpdate => {
     switch (s) {
-      case 0: return { dateOfBirth: f.dateOfBirth || undefined, gender: f.gender || undefined };
-      case 1: return { city: f.city || undefined, state: f.state || undefined, pincode: f.pincode || undefined, language: f.language || undefined };
-      case 2: return { bloodGroup: f.bloodGroup || undefined, heightCm: f.heightCm ? Number(f.heightCm) : undefined, weightKg: f.weightKg ? Number(f.weightKg) : undefined };
-      case 3: return { conditions: f.conditions };
-      case 4: return { hasAllergies: f.hasAllergies ?? undefined, allergies: f.hasAllergies ? f.allergies : [] };
-      case 5: return { emergencyContactName: f.emergencyContactName || undefined, emergencyContactPhone: f.emergencyContactPhone || undefined };
+      case 0: return { dateOfBirth: f.dateOfBirth || undefined };
+      case 1: return { gender: f.gender || undefined };
+      case 2: return { city: f.city || undefined, state: f.state || undefined, pincode: f.pincode || undefined };
+      case 3: return { language: f.language || undefined };
+      case 4: return { bloodGroup: f.bloodGroup || undefined };
+      case 5: return { heightCm: f.heightCm ? Number(f.heightCm) : undefined, weightKg: f.weightKg ? Number(f.weightKg) : undefined };
+      case 6: return { conditions: f.conditions };
+      case 7: return { hasAllergies: f.hasAllergies ?? undefined, allergies: f.hasAllergies ? f.allergies : [] };
+      case 8: return { emergencyContactName: f.emergencyContactName || undefined, emergencyContactPhone: f.emergencyContactPhone || undefined };
       default: return {};
     }
   };
@@ -104,57 +107,79 @@ export default function OnboardingPage() {
   const name = profile.data?.name.split(" ")[0] || "there";
 
   if (!ready || profile.isLoading) {
-    return <div className="min-h-[100dvh] grid place-items-center bg-[#fdf8f4]"><GlobalKeyframes /><PulseGlyph className="w-40 h-8" animate /></div>;
+    return <div className="grid min-h-[100dvh] place-items-center bg-canvas"><GlobalKeyframes /><PulseGlyph className="h-8 w-40" animate /></div>;
   }
 
-  const screens: { q: ReactNode; sub: string; body: ReactNode; skippable?: boolean; canNext?: boolean }[] = [
+  const choice = (active: boolean) => cn("h-14 rounded-2xl border text-[16px] font-medium transition-colors", active ? "border-[#f53b2a] bg-brand-soft text-brand-ink" : "border-line-strong bg-surface text-ink hover:border-ink-3");
+
+  const screens: { q: ReactNode; body: ReactNode; skippable?: boolean; canNext?: boolean }[] = [
     {
-      q: <>Hi {name}. <span className="text-[#f53b2a]">Let&apos;s get to know you.</span></>, sub: "So every doctor sees the right person.",
-      body: (
-        <div className="space-y-5">
-          <Field label="Date of birth"><input type="date" value={f.dateOfBirth} onChange={(e) => setF({ ...f, dateOfBirth: e.target.value })} className={fieldCls} data-testid="input-dob" /></Field>
-          <Field label="Gender"><div className="flex flex-wrap gap-2">{["Female", "Male", "Other", "Prefer not to say"].map((g) => <Chip key={g} active={f.gender === g} onClick={() => setF({ ...f, gender: g })} testId={`chip-gender-${g}`}>{g}</Chip>)}</div></Field>
-        </div>
-      ), skippable: true,
+      q: <>Hi {name}. When were you born?</>,
+      body: <Field label="Date of birth"><input type="date" value={f.dateOfBirth} onChange={(e) => setF({ ...f, dateOfBirth: e.target.value })} className={fieldCls} data-testid="input-dob" /></Field>,
+      skippable: true,
     },
     {
-      q: <>Where do you <span className="text-[#f53b2a]">live?</span></>, sub: "We'll find hospitals and pharmacies near you.",
+      q: "Your gender",
+      body: (
+        <div className="grid grid-cols-2 gap-2">
+          {["Female", "Male", "Other", "Prefer not to say"].map((g) => (
+            <motion.button type="button" whileTap={{ scale: 0.97 }} key={g} onClick={() => setF({ ...f, gender: g })} aria-pressed={f.gender === g} className={choice(f.gender === g)} data-testid={`chip-gender-${g}`}>{g}</motion.button>
+          ))}
+        </div>
+      ),
+      skippable: true,
+    },
+    {
+      q: "Where do you live?",
       body: (
         <div className="space-y-4">
+          <Field label="City"><input value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} placeholder="Pune" className={fieldCls} data-testid="input-city" /></Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="City"><input value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} placeholder="Pune" className={fieldCls} data-testid="input-city" /></Field>
             <Field label="State"><input value={f.state} onChange={(e) => setF({ ...f, state: e.target.value })} placeholder="Maharashtra" className={fieldCls} data-testid="input-state" /></Field>
-          </div>
-          <Field label="Pincode"><input inputMode="numeric" maxLength={6} value={f.pincode} onChange={(e) => setF({ ...f, pincode: e.target.value.replace(/\D/g, "") })} placeholder="411001" className={fieldCls} data-testid="input-pincode" /></Field>
-          <Field label="Language you're most comfortable in"><div className="flex flex-wrap gap-2">{LANGS.map((l) => <Chip key={l} active={f.language === l} onClick={() => setF({ ...f, language: l })} testId={`chip-lang-${l}`}>{l}</Chip>)}</div></Field>
-        </div>
-      ), skippable: true,
-    },
-    {
-      q: <>A few <span className="text-[#f53b2a]">body basics.</span></>, sub: "Useful in an emergency. Skip what you don't know.",
-      body: (
-        <div className="space-y-5">
-          <Field label="Blood group"><div className="grid grid-cols-4 gap-2">{BLOOD.map((b) => (
-            <motion.button type="button" whileTap={{ scale: 0.92 }} key={b} onClick={() => setF({ ...f, bloodGroup: b })} className={cn("rounded-2xl py-3 font-museo font-bold text-lg border", f.bloodGroup === b ? "bg-[#f53b2a] text-white border-[#f53b2a]" : "bg-white border-[#efe2da]")} data-testid={`button-blood-${b}`}>{b}</motion.button>
-          ))}</div></Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Height (cm)"><input type="number" value={f.heightCm} onChange={(e) => setF({ ...f, heightCm: e.target.value })} placeholder="165" className={fieldCls} data-testid="input-height" /></Field>
-            <Field label="Weight (kg)"><input type="number" value={f.weightKg} onChange={(e) => setF({ ...f, weightKg: e.target.value })} placeholder="68" className={fieldCls} data-testid="input-weight" /></Field>
+            <Field label="Pincode"><input inputMode="numeric" maxLength={6} value={f.pincode} onChange={(e) => setF({ ...f, pincode: e.target.value.replace(/\D/g, "") })} placeholder="411001" className={fieldCls} data-testid="input-pincode" /></Field>
           </div>
         </div>
-      ), skippable: true,
+      ),
+      skippable: true,
     },
     {
-      q: <>Any <span className="text-[#f53b2a]">ongoing conditions?</span></>, sub: "Tap all that apply. You can change these any time.",
-      body: <ChipAdder value={f.conditions} onChange={(v) => setF({ ...f, conditions: v })} presets={CONDITIONS} testId="condition" />, skippable: true,
+      q: "Preferred language",
+      body: <div className="flex flex-wrap gap-2">{LANGS.map((l) => <Chip key={l} active={f.language === l} onClick={() => setF({ ...f, language: l })} testId={`chip-lang-${l}`}>{l}</Chip>)}</div>,
+      skippable: true,
     },
     {
-      q: <>Are you <span className="text-[#f53b2a]">allergic</span> to anything?</>, sub: "Medicines, foods, anything that's caused a reaction.",
+      q: "Blood group",
+      body: (
+        <div className="grid grid-cols-4 gap-2">
+          {BLOOD.map((b) => (
+            <motion.button type="button" whileTap={{ scale: 0.95 }} key={b} onClick={() => setF({ ...f, bloodGroup: b })} aria-pressed={f.bloodGroup === b} className={cn("h-14 rounded-2xl border text-[17px] font-semibold transition-colors", f.bloodGroup === b ? "border-[#f53b2a] bg-[#f53b2a] text-white" : "border-line-strong bg-surface text-ink")} data-testid={`button-blood-${b}`}>{b}</motion.button>
+          ))}
+        </div>
+      ),
+      skippable: true,
+    },
+    {
+      q: "Height and weight",
+      body: (
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Height (cm)"><input type="number" inputMode="numeric" value={f.heightCm} onChange={(e) => setF({ ...f, heightCm: e.target.value })} placeholder="165" className={fieldCls} data-testid="input-height" /></Field>
+          <Field label="Weight (kg)"><input type="number" inputMode="numeric" value={f.weightKg} onChange={(e) => setF({ ...f, weightKg: e.target.value })} placeholder="68" className={fieldCls} data-testid="input-weight" /></Field>
+        </div>
+      ),
+      skippable: true,
+    },
+    {
+      q: "Any ongoing conditions?",
+      body: <ChipAdder value={f.conditions} onChange={(v) => setF({ ...f, conditions: v })} presets={CONDITIONS} testId="condition" />,
+      skippable: true,
+    },
+    {
+      q: "Any allergies?",
       body: (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-3">
-            {[{ v: true, l: "Yes" }, { v: false, l: "No, none" }].map(({ v, l }) => (
-              <motion.button type="button" whileTap={{ scale: 0.95 }} key={l} onClick={() => setF({ ...f, hasAllergies: v })} className={cn("rounded-3xl py-6 font-righteous text-xl border-2", f.hasAllergies === v ? "border-[#f53b2a] bg-[#fff1ee] text-[#c4281a]" : "border-[#efe2da] bg-white")} data-testid={`button-allergy-${v ? "yes" : "no"}`}>{l}</motion.button>
+          <div className="grid grid-cols-2 gap-2">
+            {[{ v: true, l: "Yes" }, { v: false, l: "No" }].map(({ v, l }) => (
+              <motion.button type="button" whileTap={{ scale: 0.97 }} key={l} onClick={() => setF({ ...f, hasAllergies: v })} aria-pressed={f.hasAllergies === v} className={choice(f.hasAllergies === v)} data-testid={`button-allergy-${v ? "yes" : "no"}`}>{l}</motion.button>
             ))}
           </div>
           <AnimatePresence>{f.hasAllergies && (
@@ -163,25 +188,27 @@ export default function OnboardingPage() {
             </motion.div>
           )}</AnimatePresence>
         </div>
-      ), canNext: f.hasAllergies !== null,
+      ),
+      canNext: f.hasAllergies !== null,
     },
     {
-      q: <>Who should we call <span className="text-[#f53b2a]">if you need help?</span></>, sub: "Shown on your Pulse Card for hospitals.",
+      q: "Emergency contact",
       body: (
         <div className="space-y-4">
-          <Field label="Their name"><input value={f.emergencyContactName} onChange={(e) => setF({ ...f, emergencyContactName: e.target.value })} placeholder="Ananya Sharma" className={fieldCls} data-testid="input-emergency-name" /></Field>
-          <Field label="Their phone"><input type="tel" value={f.emergencyContactPhone} onChange={(e) => setF({ ...f, emergencyContactPhone: e.target.value })} placeholder="+91 98xxx xxxxx" className={fieldCls} data-testid="input-emergency-phone" /></Field>
+          <Field label="Name"><input value={f.emergencyContactName} onChange={(e) => setF({ ...f, emergencyContactName: e.target.value })} placeholder="Ananya Sharma" className={fieldCls} data-testid="input-emergency-name" /></Field>
+          <Field label="Phone"><input type="tel" value={f.emergencyContactPhone} onChange={(e) => setF({ ...f, emergencyContactPhone: e.target.value })} placeholder="+91 98xxx xxxxx" className={fieldCls} data-testid="input-emergency-phone" /></Field>
         </div>
-      ), skippable: true,
+      ),
+      skippable: true,
     },
     {
-      q: <>You&apos;re <span className="text-[#f53b2a]">on the line.</span></>, sub: "Your health story now travels with you — to every hospital, every city.",
+      q: "You're all set",
       body: (
         <div className="flex flex-col items-center py-6">
           <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 14 }}>
-            <Image src="/pulselinelogo.png" alt="" width={150} height={150} className="object-contain" />
+            <Image src="/pulselinelogo.png" alt="" width={120} height={120} className="object-contain" />
           </motion.div>
-          <PulseGlyph className="mt-4 w-56 h-10" animate />
+          <PulseGlyph className="mt-4 h-10 w-56" animate />
         </div>
       ),
     },
@@ -190,34 +217,28 @@ export default function OnboardingPage() {
   const last = step === TOTAL - 1;
 
   return (
-    <div className="min-h-[100dvh] bg-[radial-gradient(circle_at_90%_0%,#fff0c7_0,transparent_45%),#fdf8f4]">
+    <div className="pl-app min-h-[100dvh] bg-canvas text-ink">
       <GlobalKeyframes />
-      <div className="mx-auto flex min-h-[100dvh] max-w-[520px] flex-col px-6 pt-6 pb-8">
-        <div className="flex items-center gap-3">
-          <button onClick={back} disabled={step === 0} className="grid h-10 w-10 place-items-center rounded-full bg-white border border-[#efe2da] disabled:opacity-0" data-testid="button-back" aria-label="Back"><ArrowLeft className="h-4 w-4" /></button>
-          <div className="flex flex-1 gap-1.5" data-testid="progress-onboarding">
-            {Array.from({ length: TOTAL }).map((_, i) => (
-              <div key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#f1e2d9]">
-                <motion.div className="h-full bg-[#f53b2a]" initial={false} animate={{ width: i <= step ? "100%" : "0%" }} transition={{ duration: 0.4 }} />
-              </div>
-            ))}
+      <div className="mx-auto flex min-h-[100dvh] max-w-[480px] flex-col px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-3">
+        <div className="flex h-14 items-center gap-2">
+          <button onClick={back} disabled={step === 0} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink hover:bg-subtle disabled:invisible" data-testid="button-back" aria-label="Back"><ArrowLeft className="h-5 w-5" /></button>
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={1} aria-valuemax={TOTAL} aria-valuenow={step + 1} aria-label={`Step ${step + 1} of ${TOTAL}`} data-testid="progress-onboarding">
+            <motion.div className="h-full rounded-full bg-[#f53b2a]" initial={false} animate={{ width: `${((step + 1) / TOTAL) * 100}%` }} transition={{ duration: 0.4 }} />
           </div>
-          {s.skippable ? <button onClick={() => next(true)} className="text-[13px] text-muted-foreground px-2" data-testid="button-skip">Skip</button> : <span className="w-10" />}
+          {s.skippable ? <button onClick={() => next(true)} className="h-11 shrink-0 rounded-full px-3 text-[14px] font-medium text-ink-3 hover:bg-subtle" data-testid="button-skip">Skip</button> : <span className="w-11 shrink-0" />}
         </div>
 
-        <div className="relative flex-1 mt-10">
+        <div className="relative mt-8 flex-1">
           <AnimatePresence mode="wait" custom={dir}>
-            <motion.div key={step} custom={dir} initial={{ opacity: 0, x: dir * 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -40 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
-              <div className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-2">Step {step + 1} of {TOTAL}</div>
-              <h1 className="font-domine text-[30px] font-bold leading-[1.15]" data-testid="text-onboarding-question">{s.q}</h1>
-              <p className="text-[14px] text-muted-foreground mt-2 mb-8">{s.sub}</p>
+            <motion.div key={step} custom={dir} initial={{ opacity: 0, x: dir * 32 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -32 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}>
+              <h1 className="mb-6 font-domine text-[26px] font-bold leading-tight" data-testid="text-onboarding-question">{s.q}</h1>
               {s.body}
             </motion.div>
           </AnimatePresence>
         </div>
 
-        <motion.button whileTap={{ scale: 0.97 }} onClick={() => next(false)} disabled={upd.isPending || s.canNext === false} className="mt-8 flex w-full items-center justify-center gap-2 rounded-full bg-[#f53b2a] py-4 font-righteous text-lg text-white shadow-[0_14px_30px_-12px_rgba(245,59,42,0.7)] disabled:opacity-50" data-testid="button-next">
-          {upd.isPending ? "Saving..." : last ? <>Open my PulseLine <Check className="h-5 w-5" /></> : <>Continue <ArrowRight className="h-5 w-5" /></>}
+        <motion.button whileTap={{ scale: 0.98 }} onClick={() => next(false)} disabled={upd.isPending || s.canNext === false} className="mt-8 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#f53b2a] text-[16px] font-semibold text-white hover:bg-[#e2301f] disabled:opacity-50" data-testid="button-next">
+          {upd.isPending ? "Saving..." : last ? <>Open PulseLine <Check className="h-5 w-5" /></> : <>Continue <ArrowRight className="h-5 w-5" /></>}
         </motion.button>
       </div>
     </div>

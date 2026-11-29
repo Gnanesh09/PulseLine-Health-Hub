@@ -4,8 +4,7 @@ import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { Search, Users } from "lucide-react";
 import { useAdminListUsers, type UserRole } from "@workspace/api-client-react";
-import { PageHeader, Pill, Empty, Skel, ErrorState, field } from "@/components/org/kit";
-import { cn } from "@/lib/utils";
+import { PageHeader, Pill, Empty, ErrorState, FilterChips, ResponsiveTable, TableSkeleton, field } from "@/components/org/kit";
 
 const ROLE_TONE: Record<string, string> = { patient: "red", org_admin: "sun", org_staff: "sky", super_admin: "plum" };
 
@@ -22,36 +21,30 @@ export default function AdminUsersPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="People" title="All users" sub={`${q.data?.length ?? 0} accounts across patients, organizations and admins.`} />
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, PulseLine ID" className={`${field} pl-9`} data-testid="input-search" /></div>
-        <div className="flex flex-wrap gap-1">
-          {(["all", "patient", "org_admin", "org_staff", "super_admin"] as const).map((r) => (
-            <button key={r} onClick={() => setRole(r)} data-testid={`filter-${r}`} className={cn("rounded-full border px-3 py-1.5 text-xs", role === r ? "border-[#f53b2a] bg-[#fff0ea] text-[#c4271a]" : "border-[#efd9cd] bg-white")}>
-              {r.replace("_", " ")} {r !== "all" && <span className="text-muted-foreground">{counts[r] ?? 0}</span>}
-            </button>
-          ))}
-        </div>
+      <PageHeader title="Users" sub={q.data ? `${q.data.length} accounts` : undefined} />
+      <div className="mb-4 space-y-3">
+        <div className="relative"><Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" /><input type="search" aria-label="Search users" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search" className={`${field} pl-10`} data-testid="input-search" /></div>
+        <FilterChips<UserRole | "all"> value={role} onChange={setRole} options={(["all", "patient", "org_admin", "org_staff", "super_admin"] as const).map((r) => ({ value: r, label: r === "all" ? "All" : r.replace("_", " "), count: r === "all" ? undefined : counts[r] ?? 0 }))} />
       </div>
-      {q.isLoading ? <Skel className="h-96" /> : q.isError ? <ErrorState onRetry={() => q.refetch()} /> : list.length === 0 ? <Empty icon={Users} title="No users match" /> : (
-        <div className="overflow-x-auto rounded-[20px] border border-[#f1e3da] bg-white">
-          <table className="w-full text-sm">
-            <thead className="bg-[#fbf5f1] text-left text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
-              <tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Role</th><th className="px-4 py-3">Organization / ID</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Joined</th></tr>
-            </thead>
-            <tbody>
-              {list.map((u) => (
-                <tr key={u.id} className="border-t border-[#f6ece6] hover:bg-[#fffaf7]" data-testid={`row-user-${u.id}`}>
-                  <td className="px-4 py-3"><div className="font-medium">{u.name}</div><div className="text-xs text-muted-foreground">{u.email}</div></td>
-                  <td className="px-4 py-3"><Pill tone={ROLE_TONE[u.role]}>{u.role.replace("_", " ")}</Pill>{u.staffTitle && <span className="ml-1 text-xs text-muted-foreground">{u.staffTitle}</span>}</td>
-                  <td className="px-4 py-3 text-xs">{u.organizationName ?? <span className="font-mono text-[#c4271a]">{u.pulseId ?? "—"}</span>}</td>
-                  <td className="px-4 py-3">{u.active === false ? <Pill>inactive</Pill> : <Pill tone="mint">active</Pill>}{u.role === "patient" && !u.onboardingComplete && <Pill tone="sun" className="ml-1">onboarding</Pill>}</td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{format(new Date(u.createdAt), "d MMM yyyy")}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {q.isLoading ? <TableSkeleton rows={8} /> : q.isError ? <ErrorState onRetry={() => q.refetch()} /> : list.length === 0 ? <Empty icon={Users} title="No matches" /> : (
+        <ResponsiveTable
+          rows={list}
+          rowKey={(u) => u.id}
+          rowTestId={(u) => `row-user-${u.id}`}
+          cardTitle={(u) => (
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1"><div className="truncate text-[15px] font-medium text-ink">{u.name}</div><div className="truncate text-[13px] text-ink-3">{u.email}</div></div>
+              <Pill tone={ROLE_TONE[u.role]}>{u.role.replace("_", " ")}</Pill>
+            </div>
+          )}
+          columns={[
+            { key: "name", header: "Name", hideOnCard: true, cell: (u) => <div className="min-w-0"><div className="truncate font-medium text-ink">{u.name}</div><div className="truncate text-[12px] text-ink-3">{u.email}</div></div> },
+            { key: "role", header: "Role", hideOnCard: true, cell: (u) => <span className="inline-flex flex-wrap items-center gap-1"><Pill tone={ROLE_TONE[u.role]}>{u.role.replace("_", " ")}</Pill>{u.staffTitle && <span className="text-[12px] text-ink-3">{u.staffTitle}</span>}</span> },
+            { key: "org", header: "Organization / ID", cell: (u) => u.organizationName ? <span className="text-ink-2">{u.organizationName}</span> : <span className="font-mono text-[12px] text-brand-ink">{u.pulseId ?? "—"}</span> },
+            { key: "status", header: "Status", cell: (u) => <span className="inline-flex flex-wrap gap-1">{u.active === false ? <Pill>inactive</Pill> : <Pill tone="mint">active</Pill>}{u.role === "patient" && !u.onboardingComplete && <Pill tone="sun">onboarding</Pill>}</span> },
+            { key: "joined", header: "Joined", hideOnCard: true, className: "whitespace-nowrap", cell: (u) => <span className="text-ink-3">{format(new Date(u.createdAt), "d MMM yyyy")}</span> },
+          ]}
+        />
       )}
     </div>
   );

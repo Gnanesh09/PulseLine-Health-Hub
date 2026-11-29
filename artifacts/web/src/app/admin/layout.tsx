@@ -26,8 +26,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const mode = status.data?.mode;
 
   return (
-    <Shell nav={nav} user={user} area="PulseLine admin"
-      topRight={mode && <Pill tone={mode === "test" ? "sun" : "mint"} testId="pill-mode"><span className={`h-1.5 w-1.5 rounded-full ${mode === "test" ? "bg-[#f5a623]" : "bg-[#1f8a5b]"}`} />{mode === "test" ? "Test mode — no auth" : "Production"}</Pill>}>
+    <Shell nav={nav} user={user} area="Admin"
+      topRight={mode && <Pill tone={mode === "test" ? "sun" : "mint"} testId="pill-mode"><span className={`h-1.5 w-1.5 rounded-full ${mode === "test" ? "bg-[#f5a623]" : "bg-[#1f8a5b]"}`} />{mode === "test" ? "Test mode" : "Production"}</Pill>}>
       {children}
     </Shell>
   );

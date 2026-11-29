@@ -496,3 +496,68 @@
   background: #fff0f4;
   border-radius: 50% 50% 0 0 / 100% 100% 0 0;
 }
+
+/* ------------------------------------------------------------------ */
+/* In-app design system (patient app, hospital portal, admin console)  */
+/* One palette, one radius/shadow set. The landing page does not use   */
+/* these tokens.                                                       */
+/* ------------------------------------------------------------------ */
+@theme {
+  --color-canvas: #faf7f5;
+  --color-surface: #ffffff;
+  --color-line: #eee5df;
+  --color-line-strong: #e2d6ce;
+  --color-subtle: #f6f1ed;
+  --color-ink: #231f24;
+  --color-ink-2: #574e54;
+  --color-ink-3: #756b71;
+  --color-brand-soft: #fff1ee;
+  --color-brand-ink: #c4281a;
+  --color-ok: #1f7a4d;
+  --color-ok-soft: #e7f5ed;
+  --color-warn: #845600;
+  --color-warn-soft: #fff4d6;
+  --color-info: #1f5f8f;
+  --color-info-soft: #e5f0fa;
+
+  --shadow-card: 0 1px 2px rgba(35, 31, 36, 0.04), 0 2px 10px -4px rgba(35, 31, 36, 0.06);
+  --shadow-float: 0 10px 30px -10px rgba(35, 31, 36, 0.22);
+}
+
+/* Visible keyboard focus everywhere inside the product. */
+.pl-app :focus-visible {
+  outline: 2px solid #f53b2a;
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.pl-app input:focus-visible,
+.pl-app textarea:focus-visible,
+.pl-app select:focus-visible {
+  outline-offset: 0;
+}
+
+/* Expands the hit area of small controls to 44x44 without changing their look. */
+@utility tap {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes pl-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}

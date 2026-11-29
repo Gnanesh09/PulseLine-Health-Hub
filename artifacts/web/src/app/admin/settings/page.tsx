@@ -50,71 +50,73 @@ export default function AdminSettingsPage() {
     const disabled = m === "production" && !s.adminPasswordConfigured;
     return (
       <button disabled={active || disabled} onClick={() => setPendingMode(m)} data-testid={`mode-${m}`}
-        className={cn("relative rounded-[22px] border p-5 text-left transition", active ? "border-[#f53b2a] bg-[#fff0ea] ring-4 ring-[#f53b2a]/10" : "border-[#efd9cd] bg-white hover:border-[#f5b8ad]", disabled && "cursor-not-allowed opacity-60")}>
-        <div className="flex items-center gap-2"><Icon className={cn("h-5 w-5", active ? "text-[#f53b2a]" : "text-muted-foreground")} /><span className="font-domine text-lg font-semibold">{title}</span>{active && <Pill tone="red" className="ml-auto">active</Pill>}</div>
-        <p className="mt-2 text-sm text-muted-foreground">{sub}</p>
+        aria-pressed={active} className={cn("relative min-h-[72px] rounded-xl border p-4 text-left transition", active ? "border-[#f53b2a] bg-brand-soft" : "border-line-strong bg-surface hover:border-ink-3", disabled && "cursor-not-allowed opacity-60")}>
+        <div className="flex items-center gap-2"><Icon className={cn("h-5 w-5", active ? "text-[#e0321f]" : "text-ink-3")} /><span className="text-[15px] font-semibold text-ink">{title}</span>{active && <Pill tone="red" className="ml-auto">active</Pill>}</div>
+        <p className="mt-1 text-[13px] text-ink-3">{sub}</p>
       </button>
     );
   };
 
   return (
     <div className="max-w-5xl">
-      <PageHeader eyebrow="Control" title="Application settings" sub={s.updatedAt ? `Last changed ${new Date(s.updatedAt).toLocaleString()}` : undefined} />
-      <Panel title="Application mode" icon={ShieldCheck} testId="panel-mode">
+      <PageHeader title="Settings" sub={s.updatedAt ? `Updated ${new Date(s.updatedAt).toLocaleString()}` : undefined} />
+      <Panel title="Mode" icon={ShieldCheck} testId="panel-mode">
         <div className="grid gap-3 md:grid-cols-2">
-          <ModeCard m="test" title="Test" icon={FlaskConical} sub="No authentication anywhere. Visitors enter as demo personas — ideal for demos and QA." />
-          <ModeCard m="production" title="Production" icon={ShieldCheck} sub="Full authentication. Every patient, staff member and admin signs in with credentials." />
+          <ModeCard m="test" title="Test" icon={FlaskConical} sub="No sign-in. Demo personas." />
+          <ModeCard m="production" title="Production" icon={ShieldCheck} sub="Everyone signs in." />
         </div>
         {!s.adminPasswordConfigured && (
-          <div className="mt-4 flex gap-2 rounded-2xl border border-[#ffe3a3] bg-[#fffaf0] p-3 text-sm text-[#7a5200]" data-testid="notice-admin-password">
+          <div className="mt-3 flex gap-2 rounded-xl bg-warn-soft p-3 text-[13px] text-warn" data-testid="notice-admin-password">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>Production can't be enabled yet. Set the <span className="font-mono font-semibold">PULSELINE_ADMIN_PASSWORD</span> secret so the admin account (admin@pulseline.com) can still sign in once auth is enforced.</span>
+            <span className="min-w-0 break-words">Set <span className="font-mono font-semibold">PULSELINE_ADMIN_PASSWORD</span> to enable production.</span>
           </div>
         )}
       </Panel>
 
-      <Panel className="mt-5" title="AI configuration" icon={Cpu} testId="panel-ai" action={<button className={btn.primary} onClick={saveAi} disabled={upd.isPending} data-testid="button-save-ai"><Save className="h-4 w-4" /> Save</button>}>
-        <div className="mb-2 text-xs font-medium text-[#5b3a30]">Groq model pool — tried in order, rate-limited models fall through to the next</div>
+      <Panel className="mt-4" title="AI" icon={Cpu} testId="panel-ai" action={<button className={btn.primary} onClick={saveAi} disabled={upd.isPending} data-testid="button-save-ai"><Save className="h-4 w-4" /> Save</button>}>
+        <div className="mb-2 text-[13px] font-medium text-ink-2">Model pool, in fallback order</div>
         <ul className="space-y-1.5">
           {allModels.map((id) => {
             const inPool = pool.includes(id);
             const i = pool.indexOf(id);
             const status = models.data?.find((m) => m.id === id);
             return (
-              <motion.li layout key={id} className={cn("flex items-center gap-3 rounded-2xl border px-3 py-2", inPool ? "border-[#f1e3da] bg-white" : "border-dashed border-[#efd9cd] bg-[#fbf8f6] opacity-70")} data-testid={`model-${id}`}>
-                <Switch checked={inPool} onCheckedChange={() => toggle(id)} />
-                <span className="w-6 text-center font-mono text-xs text-muted-foreground">{inPool ? i + 1 : "—"}</span>
-                <span className="min-w-0 flex-1 truncate font-mono text-sm">{id}</span>
-                {status && <Pill tone={status.available ? "mint" : "sun"}>{status.tier}{!status.available && " · cooldown"}</Pill>}
-                <button onClick={() => setPrimary(id)} title="Set primary" className={cn("rounded-lg p-1.5", primary === id ? "text-[#f5a623]" : "text-muted-foreground hover:text-[#f5a623]")} data-testid={`button-primary-${id}`}><Star className={cn("h-4 w-4", primary === id && "fill-current")} /></button>
-                <button disabled={!inPool || i === 0} onClick={() => move(i, -1)} className="rounded-lg p-1.5 disabled:opacity-20 hover:bg-[#fff4ef]" aria-label="Up"><ArrowUp className="h-4 w-4" /></button>
-                <button disabled={!inPool || i === pool.length - 1} onClick={() => move(i, 1)} className="rounded-lg p-1.5 disabled:opacity-20 hover:bg-[#fff4ef]" aria-label="Down"><ArrowDown className="h-4 w-4" /></button>
+              <motion.li layout key={id} className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border py-1 pl-3 pr-1", inPool ? "border-line bg-surface" : "border-dashed border-line-strong bg-subtle/60")} data-testid={`model-${id}`}>
+                <Switch checked={inPool} onCheckedChange={() => toggle(id)} aria-label={`Use ${id}`} />
+                <span className="w-5 text-center font-mono text-[12px] text-ink-3">{inPool ? i + 1 : "—"}</span>
+                <span className={cn("min-w-0 flex-1 basis-[140px] truncate font-mono text-[13px]", inPool ? "text-ink" : "text-ink-3")}>{id}</span>
+                <span className="ml-auto flex items-center">
+                {status && <Pill tone={status.available ? "mint" : "sun"} className="mr-1">{status.tier}{!status.available && " · cooldown"}</Pill>}
+                <button onClick={() => setPrimary(id)} title="Set primary" aria-label={`Set ${id} as primary`} aria-pressed={primary === id} className={cn(btn.icon, primary === id ? "text-[#d98a00]" : "hover:text-[#d98a00]")} data-testid={`button-primary-${id}`}><Star className={cn("h-4 w-4", primary === id && "fill-current")} /></button>
+                <button disabled={!inPool || i === 0} onClick={() => move(i, -1)} className={cn(btn.icon, "disabled:opacity-20")} aria-label="Move up"><ArrowUp className="h-4 w-4" /></button>
+                <button disabled={!inPool || i === pool.length - 1} onClick={() => move(i, 1)} className={cn(btn.icon, "disabled:opacity-20")} aria-label="Move down"><ArrowDown className="h-4 w-4" /></button>
+                </span>
               </motion.li>
             );
           })}
         </ul>
-        <div className="mt-2 text-xs text-muted-foreground">Primary model: <span className="font-mono text-foreground">{primary}</span></div>
-        <div className="mt-6 grid gap-3 md:grid-cols-3">
-          <label className="flex items-start gap-3 rounded-2xl bg-[#fbf5f1] p-4"><Switch checked={guard} onCheckedChange={setGuard} data-testid="switch-guardrails" /><span><span className="block text-sm font-medium">Triage guardrails</span><span className="text-xs text-muted-foreground">Deterministic red-flag rules override the LLM for emergencies.</span></span></label>
-          <label className="flex items-start gap-3 rounded-2xl bg-[#fbf5f1] p-4"><Switch checked={auto} onCheckedChange={setAuto} data-testid="switch-autoapprove" /><span><span className="block text-sm font-medium">Auto-approve low risk</span><span className="text-xs text-muted-foreground">Agent actions marked low-risk execute without patient approval.</span></span></label>
-          <label className="rounded-2xl bg-[#fbf5f1] p-4"><span className="block text-sm font-medium">Nudge resurface</span><span className="text-xs text-muted-foreground">Hours before an unanswered nudge reappears.</span>
-            <input type="number" min={1} value={hours} onChange={(e) => setHours(Number(e.target.value))} className={`${field} mt-2`} data-testid="input-resurface" /></label>
+        <div className="mt-2 break-all text-[12px] text-ink-3">Primary: <span className="font-mono text-ink">{primary}</span></div>
+        <div className="mt-4 grid gap-2 md:grid-cols-3">
+          <label className="flex min-h-14 items-center gap-3 rounded-xl bg-subtle px-4 py-3"><span className="min-w-0 flex-1 text-[14px] font-medium text-ink">Triage guardrails</span><Switch checked={guard} onCheckedChange={setGuard} data-testid="switch-guardrails" /></label>
+          <label className="flex min-h-14 items-center gap-3 rounded-xl bg-subtle px-4 py-3"><span className="min-w-0 flex-1 text-[14px] font-medium text-ink">Auto-approve low-risk actions</span><Switch checked={auto} onCheckedChange={setAuto} data-testid="switch-autoapprove" /></label>
+          <label className="flex min-h-14 items-center gap-3 rounded-xl bg-subtle px-4 py-2"><span className="min-w-0 flex-1 text-[14px] font-medium text-ink">Nudge resurface (h)</span>
+            <input type="number" min={1} value={hours} onChange={(e) => setHours(Number(e.target.value))} className={`${field} w-20 text-center`} data-testid="input-resurface" /></label>
         </div>
       </Panel>
 
       <AlertDialog open={!!pendingMode} onOpenChange={(o) => !o && setPendingMode(null)}>
-        <AlertDialogContent className="rounded-[24px]">
+        <AlertDialogContent className="pl-app rounded-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-domine">Switch to {pendingMode} mode?</AlertDialogTitle>
+            <AlertDialogTitle>Switch to {pendingMode} mode?</AlertDialogTitle>
             <AlertDialogDescription>
               {pendingMode === "production"
-                ? "Authentication will be enforced everywhere. Demo personas stop working, all test sessions are signed out, and everyone must sign in with real credentials. Make sure you know the admin password."
-                : "Authentication will be turned OFF. Anyone opening PulseLine enters as a demo persona, with no password. Never do this with real patient data."}
+                ? "Everyone must sign in. Demo sessions end."
+                : "Sign-in turns off. Anyone can enter as a demo persona. Never use with real patient data."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
-            <AlertDialogAction className="rounded-full bg-[#f53b2a] hover:bg-[#e0301f]" onClick={applyMode} data-testid="button-confirm-mode">Switch to {pendingMode}</AlertDialogAction>
+            <AlertDialogCancel className="h-11 rounded-full">Cancel</AlertDialogCancel>
+            <AlertDialogAction className="h-11 rounded-full bg-[#f53b2a] hover:bg-[#e0301f]" onClick={applyMode} data-testid="button-confirm-mode">Switch to {pendingMode}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

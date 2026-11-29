@@ -7,7 +7,7 @@ import { formatDistanceToNow } from "date-fns";
 import { FlaskConical, Play, ChevronRight, Loader2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useListEvalRuns, useStartEvalRun, getListEvalRunsQueryKey } from "@workspace/api-client-react";
-import { PageHeader, Pill, Empty, Skel, ErrorState, btn, statusTone, fmtUsd, errMsg } from "@/components/org/kit";
+import { PageHeader, Pill, Empty, TableSkeleton, ErrorState, btn, statusTone, fmtUsd, errMsg } from "@/components/org/kit";
 import { useToast } from "@/hooks/use-toast";
 
 export default function EvalsPage() {
@@ -24,28 +24,28 @@ export default function EvalsPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Quality" title="LLM evals" sub="Triage safety, grounding, extraction, refusal and tool use — scored by a judge model."
-        actions={<button className={btn.primary} onClick={run} disabled={start.isPending} data-testid="button-run-evals">{start.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} Run eval suite</button>} />
-      {q.isLoading ? <div className="space-y-2">{[0, 1, 2].map((i) => <Skel key={i} className="h-20" />)}</div>
+      <PageHeader title="Evals"
+        actions={<button className={btn.primary} onClick={run} disabled={start.isPending} data-testid="button-run-evals">{start.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} Run suite</button>} />
+      {q.isLoading ? <TableSkeleton rows={3} />
         : q.isError ? <ErrorState onRetry={() => q.refetch()} />
-        : (q.data ?? []).length === 0 ? <Empty icon={FlaskConical} title="No eval runs yet" sub="Run the suite to baseline PulseLine's safety." action={<button className={btn.primary} onClick={run}>Run eval suite</button>} />
+        : (q.data ?? []).length === 0 ? <Empty icon={FlaskConical} title="No runs yet" action={<button className={btn.primary} onClick={run}>Run suite</button>} />
         : (
-          <div className="space-y-2">
+          <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
             {(q.data ?? []).map((r, i) => {
               const pct = r.totalCases ? r.passedCases / r.totalCases : 0;
               const live = r.status === "queued" || r.status === "running";
               return (
                 <motion.div key={r.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                  <Link href={`/admin/evals/${r.id}`} className="flex items-center gap-4 rounded-[20px] border border-[#f1e3da] bg-white p-4 hover:bg-[#fffaf7]" data-testid={`row-eval-${r.id}`}>
-                    <div className="relative grid h-14 w-14 place-items-center">
-                      <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90"><circle cx="18" cy="18" r="15" fill="none" stroke="#f6ece6" strokeWidth="4" /><circle cx="18" cy="18" r="15" fill="none" stroke={pct > 0.9 ? "#1f8a5b" : pct > 0.7 ? "#ffc83d" : "#f53b2a"} strokeWidth="4" strokeDasharray={`${pct * 94.2} 94.2`} strokeLinecap="round" /></svg>
-                      <span className="text-xs font-semibold">{live ? <Loader2 className="h-4 w-4 animate-spin text-[#f53b2a]" /> : `${Math.round(pct * 100)}%`}</span>
+                  <Link href={`/admin/evals/${r.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-subtle/50" data-testid={`row-eval-${r.id}`}>
+                    <div className="relative grid h-12 w-12 shrink-0 place-items-center">
+                      <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90"><circle cx="18" cy="18" r="15" fill="none" stroke="#efe7e2" strokeWidth="4" /><circle cx="18" cy="18" r="15" fill="none" stroke={pct > 0.9 ? "#1f8a5b" : pct > 0.7 ? "#ffc83d" : "#f53b2a"} strokeWidth="4" strokeDasharray={`${pct * 94.2} 94.2`} strokeLinecap="round" /></svg>
+                      <span className="text-[12px] font-semibold text-ink">{live ? <Loader2 className="h-4 w-4 animate-spin text-[#f53b2a]" /> : `${Math.round(pct * 100)}%`}</span>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2"><span className="font-medium">Run #{r.id}</span>{r.suite && <span className="font-mono text-xs text-muted-foreground">{r.suite}</span>}<Pill tone={statusTone(r.status)}>{r.status}</Pill></div>
-                      <div className="text-xs text-muted-foreground">{r.passedCases}/{r.totalCases} passed · avg {r.avgScore != null ? r.avgScore.toFixed(2) : "—"} · safety {r.safetyPassRate != null ? `${(r.safetyPassRate * 100).toFixed(1)}%` : "—"} · {fmtUsd(r.costUsd)} · {formatDistanceToNow(new Date(r.createdAt), { addSuffix: true })}</div>
+                      <div className="flex min-w-0 items-center gap-2"><span className="shrink-0 text-[15px] font-medium text-ink">Run #{r.id}</span>{r.suite && <span className="truncate font-mono text-[12px] text-ink-3">{r.suite}</span>}<Pill tone={statusTone(r.status)}>{r.status}</Pill></div>
+                      <div className="truncate text-[13px] text-ink-3">{r.passedCases}/{r.totalCases} passed · safety {r.safetyPassRate != null ? `${(r.safetyPassRate * 100).toFixed(1)}%` : "—"}<span className="hidden sm:inline"> · avg {r.avgScore != null ? r.avgScore.toFixed(2) : "—"} · {fmtUsd(r.costUsd)}</span> · {formatDistanceToNow(new Date(r.createdAt), { addSuffix: true })}</div>
                     </div>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" />
                   </Link>
                 </motion.div>
               );

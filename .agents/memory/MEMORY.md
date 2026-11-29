@@ -2,3 +2,4 @@
 - [Groq model availability](groq-models.md) — only gpt-oss + qwen3.8 (vision) on this key; pool follows Groq's live list; dev/prod Pinecone namespaces.
 - [Next.js on Replit + Docker](nextjs-replit-docker.md) — dev origins for screenshots, build-time rewrites, standalone output paths.
 - [Emergency dispatch](emergency-dispatch.md) — SOS realtime is single-process + polling; per-emergency lock for every transition; audio MIME is sniffed.
+- [Patient home pinned sections](patient-home-layout.md) — top 3 home sections are fixed; UI editor must mirror the shared pinned list.
