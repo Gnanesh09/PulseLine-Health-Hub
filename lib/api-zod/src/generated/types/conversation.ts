@@ -9,7 +9,7 @@
 export interface Conversation {
   id: number;
   title: string;
-  /** text | voice | doctor */
+  /** text | voice | call | doctor (call = live voice-agent call) */
   channel: string;
   /** @nullable */
   encounterId?: number | null;

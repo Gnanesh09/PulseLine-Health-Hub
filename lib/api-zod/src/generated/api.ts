@@ -1469,7 +1469,7 @@ export const AiVoiceTurnResponse = zod.object({
 export const ListConversationsResponseItem = zod.object({
   "id": zod.int(),
   "title": zod.string(),
-  "channel": zod.string().describe('text | voice | doctor'),
+  "channel": zod.string().describe('text | voice | call | doctor (call = live voice-agent call)'),
   "encounterId": zod.int().nullish(),
   "updatedAt": zod.coerce.date()
 })
@@ -1484,7 +1484,7 @@ export const GetConversationResponse = zod.object({
   "conversation": zod.object({
   "id": zod.int(),
   "title": zod.string(),
-  "channel": zod.string().describe('text | voice | doctor'),
+  "channel": zod.string().describe('text | voice | call | doctor (call = live voice-agent call)'),
   "encounterId": zod.int().nullish(),
   "updatedAt": zod.coerce.date()
 }),

@@ -59,7 +59,7 @@ function cookieValue(header: string | undefined, name: string): string | undefin
   return undefined;
 }
 
-async function authenticate(req: IncomingMessage, url: URL): Promise<UserRow | null> {
+export async function authenticateUpgrade(req: IncomingMessage, url: URL): Promise<UserRow | null> {
   const token = url.searchParams.get("token") ?? cookieValue(req.headers.cookie, SESSION_COOKIE);
   const area = (url.searchParams.get("area") ?? "patient") as Area;
   const { user } = await userFromToken(token);
@@ -75,7 +75,7 @@ export function attachRealtime(server: Server) {
   server.on("upgrade", (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (url.pathname !== REALTIME_PATH) return;
-    authenticate(req, url)
+    authenticateUpgrade(req, url)
       .then((user) => {
         if (!user) {
           socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");

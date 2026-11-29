@@ -65,7 +65,7 @@ const RULES: Rule[] = [
     id: "seizure",
     urgency: "emergency",
     flag: "Seizure",
-    patterns: [/seizure|convulsion|fits|mirgi/i],
+    patterns: [/seizure|convulsion|\bfits\b|\b(having|had|has) a fit\b|\bmirgi\b/i],
     action: "Call 108. Turn the person on their side, do not put anything in their mouth, time the seizure.",
     specialty: "Neurology / Emergency",
   },
@@ -112,6 +112,22 @@ const RULES: Rule[] = [
 ];
 
 const RANK: Record<TriageData["urgency"], number> = { self_care: 0, routine: 1, urgent: 2, emergency: 3 };
+
+const NEGATION = /\b(no|not|never|without|don'?t|doesn'?t|didn'?t|isn'?t|wasn'?t|haven'?t|hasn'?t|nahi|nahin)\b/i;
+const SUBJECT =
+  /\b(i|i'm|im|i've|me|my|mujhe|mujh|mera|meri|mere|main|he|she|he's|she's|his|her|him|papa|mummy|mom|dad|father|mother|wife|husband|son|daughter|baby|grandma|grandpa|dadi|nani|someone|somebody)\b/i;
+const GENERAL_QUESTION = /^\s*(what|how|why|which|when|where|tell me|explain|is|are|does|do|should|could|can)\b/i;
+
+/**
+ * Whether a red-flag match describes a current emergency clearly enough to act on
+ * without asking first: someone is the subject, nothing is negated, and it isn't a
+ * general question ("what are the signs of a stroke?", "I have no chest pain").
+ * Used only where a match triggers an automatic write (voice-call SOS); everywhere
+ * else the match just surfaces advice.
+ */
+export function isClearCurrentEmergency(text: string): boolean {
+  return SUBJECT.test(text) && !NEGATION.test(text) && !GENERAL_QUESTION.test(text);
+}
 
 export function ruleTriage(text: string): TriageData | null {
   const hits = RULES.filter((r) => r.patterns.some((p) => p.test(text)));

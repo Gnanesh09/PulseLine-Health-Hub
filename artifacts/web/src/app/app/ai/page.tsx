@@ -2,10 +2,11 @@
 
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
-import { ArrowUp, History, Keyboard, Loader2, Mic, MessageSquare, Plus, ShieldCheck, Square } from "lucide-react";
+import { ArrowLeft, ArrowUp, History, Keyboard, Loader2, Mic, MessageSquare, Phone, Plus, ShieldCheck, Square } from "lucide-react";
 import {
   getGetConversationQueryKey,
   getListAgentActionsQueryKey,
@@ -13,6 +14,7 @@ import {
   useAiChat,
   useAiVoiceTurn,
   useGetConversation,
+  useGetSystemStatus,
   useListAgentActions,
   useListConversations,
   type AiTurn,
@@ -21,6 +23,9 @@ import { cn } from "@/lib/utils";
 import { useRecorder, playBase64Audio } from "@/lib/voice";
 import { EmptyState, ErrorState, KeyMissingNote, PillButton, Shimmer, errMsg } from "@/components/patient/kit";
 import { ActionCard, AgentTrace, Citations, SuggestionChips, TriageCard } from "@/components/ai/parts";
+import { CallLanding, CallScreen } from "@/components/ai/call";
+import { useSos } from "@/components/patient/sos";
+import { useVoiceCall } from "@/lib/voiceCall";
 
 type Tab = "voice" | "type" | "history" | "approvals";
 type Msg = { role: "user" | "assistant"; content: string; turn?: AiTurn };
@@ -192,6 +197,105 @@ function VoiceMode({ conversationId, setConversationId, switchToType }: { conver
   );
 }
 
+/**
+ * Voice tab: live call (Deepgram Voice Agent through our server) by default,
+ * with the older record-and-send mode kept as a fallback.
+ */
+function VoiceTab({ conversationId, setConversationId, switchToType }: { conversationId?: number; setConversationId: (id?: number) => void; switchToType: (conversationId?: number) => void }) {
+  const qc = useQueryClient();
+  const sos = useSos();
+  const status = useGetSystemStatus();
+  const [mode, setMode] = useState<"call" | "record">("call");
+  const [overlay, setOverlay] = useState(false);
+  const [emergencyRaised, setEmergencyRaised] = useState(false);
+  const [lastCall, setLastCall] = useState<number | null>(null);
+  const afterEnd = useRef<"type" | null>(null);
+
+  const call = useVoiceCall({
+    onEmergency: (id) => {
+      setEmergencyRaised(true);
+      sos.showEmergency(id);
+    },
+    onEnded: (id) => {
+      setOverlay(false);
+      setEmergencyRaised(false);
+      qc.invalidateQueries({ queryKey: getListConversationsQueryKey() });
+      qc.invalidateQueries({ queryKey: getListAgentActionsQueryKey({ status: "pending" }) });
+      if (id) {
+        setLastCall(id);
+        qc.invalidateQueries({ queryKey: getGetConversationQueryKey(id) });
+      }
+      if (afterEnd.current === "type") {
+        afterEnd.current = null;
+        switchToType(id ?? undefined);
+      }
+    },
+  });
+
+  // After an SOS is raised mid-call, let the agent finish its sentence, then hang up; the SOS screen takes over.
+  const { agentState, end, status: callStatus } = call;
+  useEffect(() => {
+    if (!emergencyRaised || callStatus !== "live") return;
+    const t = setTimeout(end, agentState === "listening" ? 1500 : 20000);
+    return () => clearTimeout(t);
+  }, [emergencyRaised, agentState, callStatus, end]);
+
+  const deepgram = status.data?.services.find((s) => s.envVar === "DEEPGRAM_API_KEY");
+  const keyMissing = !!deepgram && !deepgram.configured;
+
+  const startCall = () => {
+    setOverlay(true);
+    void call.start(null);
+  };
+  const toText = () => {
+    if (call.status === "live" || call.status === "connecting") {
+      afterEnd.current = "type";
+      call.end();
+    } else {
+      setOverlay(false);
+      switchToType(call.conversationId ?? undefined);
+    }
+  };
+  const toRecord = () => {
+    setOverlay(false);
+    setMode("record");
+  };
+
+  return (
+    <>
+      {mode === "call" ? (
+        <CallLanding
+          onCall={startCall}
+          keyMissing={keyMissing}
+          checking={status.isLoading}
+          onFallback={() => setMode("record")}
+          onType={() => switchToType()}
+          lastCall={lastCall ? { conversationId: lastCall, onOpen: () => switchToType(lastCall) } : null}
+        />
+      ) : (
+        <div>
+          {!keyMissing && (
+            <button onClick={() => setMode("call")} className="inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground" data-testid="button-back-to-call">
+              <ArrowLeft className="h-3.5 w-3.5" /> Back to live call
+            </button>
+          )}
+          <VoiceMode conversationId={conversationId} setConversationId={setConversationId} switchToType={() => switchToType()} />
+        </div>
+      )}
+      {/* Portal: the tab content animates with transforms, which would trap a fixed overlay. */}
+      {typeof document !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {overlay && call.status !== "idle" && call.status !== "ended" && (
+              <CallScreen call={call} onSwitchToText={toText} onFallback={toRecord} onOpenEmergency={(id) => sos.showEmergency(id)} />
+            )}
+          </AnimatePresence>,
+          document.body,
+        )}
+    </>
+  );
+}
+
 function HistoryList({ onOpen }: { onOpen: (id: number) => void }) {
   const { data, isLoading, isError, refetch } = useListConversations();
   if (isLoading) return <div className="space-y-2">{[0, 1, 2].map((i) => <Shimmer key={i} className="h-16" />)}</div>;
@@ -201,7 +305,7 @@ function HistoryList({ onOpen }: { onOpen: (id: number) => void }) {
     <div className="space-y-2">
       {data.map((c, i) => (
         <motion.button key={c.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { delay: i * 0.03 } }} onClick={() => onOpen(c.id)} className="flex w-full items-center gap-3 rounded-2xl bg-white border border-[#f1e4dc] p-3.5 text-left" data-testid={`button-conversation-${c.id}`}>
-          <div className={cn("grid h-10 w-10 place-items-center rounded-xl", c.channel === "voice" ? "bg-[#ffc83d] text-[#3a2a00]" : "bg-[#fff1ee] text-[#f53b2a]")}>{c.channel === "voice" ? <Mic className="h-4 w-4" /> : <MessageSquare className="h-4 w-4" />}</div>
+          <div className={cn("grid h-10 w-10 place-items-center rounded-xl", c.channel === "call" ? "bg-[#231f24] text-white" : c.channel === "voice" ? "bg-[#ffc83d] text-[#3a2a00]" : "bg-[#fff1ee] text-[#f53b2a]")}>{c.channel === "call" ? <Phone className="h-4 w-4" /> : c.channel === "voice" ? <Mic className="h-4 w-4" /> : <MessageSquare className="h-4 w-4" />}</div>
           <div className="min-w-0 flex-1"><div className="font-medium text-[14px] truncate">{c.title}</div><div className="text-[12px] text-muted-foreground">{format(parseISO(c.updatedAt), "d MMM, h:mm a")}</div></div>
         </motion.button>
       ))}
@@ -255,7 +359,19 @@ function AiInner() {
       <AnimatePresence mode="wait">
         <motion.div key={tab + chatKey} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }}>
           {tab === "type" && <TypingMode conversationId={conversationId} setConversationId={setConversationId} />}
-          {tab === "voice" && <VoiceMode conversationId={conversationId} setConversationId={setConversationId} switchToType={() => go("type")} />}
+          {tab === "voice" && (
+            <VoiceTab
+              conversationId={conversationId}
+              setConversationId={setConversationId}
+              switchToType={(id) => {
+                if (id) {
+                  setConversationId(id);
+                  setChatKey((k) => k + 1);
+                }
+                go("type");
+              }}
+            />
+          )}
           {tab === "history" && <HistoryList onOpen={(id) => { setConversationId(id); setChatKey((k) => k + 1); go("type"); }} />}
           {tab === "approvals" && <Approvals />}
         </motion.div>

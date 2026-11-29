@@ -35,13 +35,13 @@ A "one-line healthcare highway": a patient's whole health history on one timelin
 - Without keys, AI degrades to rules (`degraded` runs, model `rules-engine`, `keyMissing` in responses). Never fake ai_runs.
 - Write tools always need human approval (`agent_actions`), including over MCP.
 - Async AI = synchronous POST + polling `agent_tasks`; no SSE.
-- Emergency SOS: the patient's own SOS dispatches immediately (the AI's `raise_emergency` tool still needs approval). Offers go to 3 nearest open hospitals in parallel, 120 s each, first accept wins; a 3 s sweeper rolls expired offers over. Triage > 9 s counts as an emergency.
+- Emergency SOS: the patient's own SOS dispatches immediately. The AI's `raise_emergency` needs approval in chat; on a voice call it runs after a spoken yes, or at once only for a clear current red flag. Offers go to 3 nearest open hospitals in parallel, 120 s each, first accept wins; a 3 s sweeper rolls expired offers over. Triage > 9 s counts as an emergency.
 - All emergency state changes take a per-emergency advisory lock; notifications are sent after commit. Voice notes are accepted only if their bytes are a known audio format and are served with nosniff + sandbox CSP.
 - Realtime: in-memory WebSocket hub at `/api/realtime` (single API process only); every screen also polls, so a lost socket only adds delay. Next rewrites proxy the WS upgrade in Docker.
 
 ## Product
 
-Patient app (onboarding, home, nudges, Pulse Line, records OCR, meds, family, Pulse Card QR, AI chat/voice with approvals, triaged care requests); organization portal (approval-gated signup, staff, QR scan → AI brief → Q&A → close visit, care inbox, emergency alarm + appointments); emergency SOS with nearby hospitals and booking; admin console (approvals, mode, server-driven UI, AI observability, evals).
+Patient app (onboarding, home, nudges, Pulse Line, records OCR, meds, family, Pulse Card QR, AI chat, live voice calls (Deepgram Voice Agent via `/api/ai/voice/call`) and record-and-send voice, with approvals, triaged care requests); organization portal (approval-gated signup, staff, QR scan → AI brief → Q&A → close visit, care inbox, emergency alarm + appointments); emergency SOS with nearby hospitals and booking; admin console (approvals, mode, server-driven UI, AI observability, evals).
 
 ## User preferences
 

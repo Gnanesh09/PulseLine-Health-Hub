@@ -5,6 +5,7 @@ import { logger } from "./lib/logger";
 import { ensureHospitalNetwork, seedIfEmpty } from "./seed";
 import { startEmergencySweeper } from "./services/emergency";
 import { attachRealtime } from "./services/realtime";
+import { attachVoiceCalls } from "./ai/voiceAgent";
 import { registerTaskHandlers } from "./worker/handlers";
 import { startWorker } from "./worker/queue";
 
@@ -39,6 +40,7 @@ async function main() {
     backfillVectorIndex().catch((err) => logger.warn({ err: String(err) }, "Pinecone backfill failed"));
   });
   attachRealtime(server);
+  attachVoiceCalls(server);
 }
 
 main().catch((err) => {

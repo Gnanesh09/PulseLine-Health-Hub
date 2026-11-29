@@ -47,7 +47,7 @@ Demo accounts share the password `pulseline123`. The admin password is whatever 
 1. `/app` — home, today's medicines, AI prompts at the bottom ("Add medicines from your visit?").
 2. `/app/timeline` — the Pulse Line, year by year.
 3. `/app/records` — upload a report or prescription photo; the background agent reads it (OCR), extracts values, flags abnormal results, and puts it on the timeline.
-4. `/app/ai` — ask "What did my last sugar report say?" or say "I have chest pain" to see the safety guardrail. Actions the AI wants to take appear as approval cards.
+4. `/app/ai` — tap **Call PulseLine** and just talk (see *Call mode* below), or type "What did my last sugar report say?" or "I have chest pain" to see the safety guardrail. Actions the AI wants to take appear as approval cards.
 5. `/org/scan` — scan or type Ramesh's Pulse ID. A visit opens and an AI brief is generated in the background. Ask the patient's history by text or voice, then close the visit; the summary lands on the patient's timeline.
 6. `/admin` — approve CarePlus Diagnostics, switch modes, edit the app layout (server-driven UI), and inspect every AI run, model fallback and eval score.
 
@@ -64,9 +64,22 @@ Open the patient app and the hospital portal side by side (two browser windows, 
 The demo network is six fictional Pune hospitals. Sign in to any of them at `/signin` as `desk@<slug>.demo` with password `pulseline123`:
 `desk@aundhcity.demo`, `desk@deccanheart.demo`, `desk@kothrudlifeline.demo`, `desk@hinjewadiec.demo`, `desk@vimannagarmc.demo`, `desk@wakadclinic.demo` (a day clinic, never sent SOS alerts). Sunrise (the default demo hospital) is part of the network too.
 
+**Call mode: a live voice call with the care agent**
+
+`/app/ai` → *Voice* → **Call PulseLine**. Allow the microphone and talk as on a phone call, in English or Hindi; there is no button to hold.
+
+- PulseLine detects when you finish speaking and answers in about a second. Talk over it to interrupt; playback stops at once.
+- It acts like a careful triage nurse: one question at a time, uses your conditions and medicines, never diagnoses definitively, and points to 108/112 in an emergency.
+- Tools run during the call and show up as cards: your records, medicines and schedule are read out; "find a hospital near me" shows hospital cards with *Call* and *Directions*; reminders, medicines and visit requests show approval cards you confirm by saying "yes, add it" or by tapping; a booked visit shows a confirmation card.
+- Emergencies: a clear, current red flag ("Papa has crushing chest pain") raises the SOS immediately. Anything less clear, such as a question ("what are stroke signs?") or a negation ("no chest pain"), gets one short confirming question first. The live SOS status screen then takes over.
+- Mute, end, or switch to typing at any time; the call is saved under *History* with its transcript, and each call is one traced run (`voice_call_agent`) in the admin AI console with tool calls, model, latency and duration.
+- Without `DEEPGRAM_API_KEY` the button shows *Voice key not set* and typing keeps working. If the call can't connect, *Record & send* (the older voice-note mode) is offered instead.
+
+How it works: the browser streams 16 kHz PCM from an AudioWorklet (echo cancellation and noise suppression on) over a websocket to the API at `/api/ai/voice/call` (session cookie). The API opens the [Deepgram Voice Agent](https://developers.deepgram.com/docs/voice-agent) with the server's key: Flux (`flux-general-multi`, en/hi) for listening with keyterms from the patient's medicines and conditions, Groq (`openai/gpt-oss-20b`, then a second pool model) for thinking with Deepgram's managed LLM as the last fallback, and Aura-2 for speech. Function calls are executed on the server as the signed-in patient; tools that change data wait for the end of the turn and go through the same approval records as chat. No API key ever reaches the browser.
+
 ## Features
 
-- **Patient app**: onboarding, home, Pulse Line timeline, records with OCR + AI summaries, medicines and schedule, family/caregiver access, Pulse Card (QR), AI chat and voice, care requests triaged before they reach a hospital.
+- **Patient app**: onboarding, home, Pulse Line timeline, records with OCR + AI summaries, medicines and schedule, family/caregiver access, Pulse Card (QR), AI chat, live voice calls with the care agent (plus record-and-send voice notes), care requests triaged before they reach a hospital.
 - **AI quick prompts (nudges)**: short questions and suggestions from the agents; important ones come back if dismissed.
 - **Organizations**: hospitals, clinics, diagnostic centres and pharmacies sign up and are approved by PulseLine. Staff management, QR check-in, AI patient brief, doctor Q&A, closing summaries, care-request inbox ordered by urgency.
 - **Emergency SOS**: hold-to-talk voice SOS with GPS, triaged by safety rules first, offered to the nearest 24x7 hospitals in parallel (first to accept wins, declines and timeouts roll over), live status over WebSocket with polling fallback, full-screen alarm in the hospital portal. Nearby hospitals with call, directions and appointment booking.
@@ -83,7 +96,7 @@ The demo network is six fictional Pune hospitals. Sign in to any of them at `/si
 | **Human in the loop** | Any tool that writes data becomes an approval card; nothing is changed until the user approves. |
 | **Background worker** | A Postgres-backed job queue (`FOR UPDATE SKIP LOCKED`, retries) runs OCR, briefs, evals and judging without blocking requests. |
 | **RAG** | Pinecone integrated embeddings when `PINECONE_API_KEY` is set; keyword search otherwise. |
-| **Voice** | Deepgram speech-to-text and text-to-speech. |
+| **Voice** | Call mode: Deepgram Voice Agent (Flux listen, Groq think, Aura-2 speak) bridged through the API, with barge-in and live tool cards. Record-and-send mode: Deepgram speech-to-text and text-to-speech. |
 | **Observability** | Every run is traced: steps, LLM calls, tool calls, tokens, cost, latency, fallbacks, judge score. |
 
 Without keys, runs are logged as `degraded` with model `rules-engine`, and responses list the missing keys.
@@ -93,7 +106,7 @@ Without keys, runs are logged as `degraded` with model `rules-engine`, and respo
 ```
 artifacts/
   api-server/     Express 5 API, LangGraph agents, worker, seed data
-    src/ai/         agents, Groq client with model fallback, guardrails, RAG, tools (MCP), tracer, evals, voice
+    src/ai/         agents, Groq client with model fallback, guardrails, RAG, tools (MCP), tracer, evals, voice, voiceAgent (live calls)
     src/routes/     auth, patient, records, ai, org, admin, mcp, system
     src/services/   auth/session, patient helpers, settings, server-driven UI, serializers
     src/worker/     job queue + task handlers
@@ -115,7 +128,7 @@ All variables are optional; see [`.env.example`](.env.example).
 | Variable | Used for |
 | --- | --- |
 | `GROQ_API_KEY` | LLM agents, OCR, triage, summaries, evals |
-| `DEEPGRAM_API_KEY` | Voice mode |
+| `DEEPGRAM_API_KEY` | Voice: live call mode and record-and-send |
 | `PINECONE_API_KEY` | Vector search over records |
 | `PULSELINE_ADMIN_PASSWORD` | Admin login; required to enable production mode |
 | `SESSION_SECRET` | Signs sessions (a dev default is used if unset) |

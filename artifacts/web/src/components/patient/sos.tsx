@@ -32,6 +32,8 @@ import { HospitalCard, NearbyHospitals } from "@/components/patient/hospitals";
  */
 type SosCtx = {
   open: () => void;
+  /** Open the live status view for an emergency raised elsewhere (e.g. during a voice call). */
+  showEmergency: (emergencyId: number) => void;
   beginHold: () => void;
   endHold: () => void;
   recording: boolean;
@@ -369,6 +371,18 @@ export function SosProvider({ children }: { children: ReactNode }) {
     setOpen(true);
   }, [active, phase]);
 
+  const showEmergency = useCallback(
+    (id: number) => {
+      setEmergencyId(id);
+      setSendErr(null);
+      setPhase("live");
+      setOpen(true);
+      qc.invalidateQueries({ queryKey: getListMyEmergenciesQueryKey() });
+      qc.invalidateQueries({ queryKey: getGetMyEmergencyQueryKey(id) });
+    },
+    [qc],
+  );
+
   const beginHold = useCallback(() => {
     if (rec.recording || phase === "sending") return;
     if (!open || phase === "live") {
@@ -424,7 +438,7 @@ export function SosProvider({ children }: { children: ReactNode }) {
     setSendErr(null);
   };
 
-  const value = useMemo<SosCtx>(() => ({ open: openOverlay, beginHold, endHold, recording: rec.recording, active }), [openOverlay, beginHold, endHold, rec.recording, active]);
+  const value = useMemo<SosCtx>(() => ({ open: openOverlay, showEmergency, beginHold, endHold, recording: rec.recording, active }), [openOverlay, showEmergency, beginHold, endHold, rec.recording, active]);
 
   return (
     <Ctx.Provider value={value}>

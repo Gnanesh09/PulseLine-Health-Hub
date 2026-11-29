@@ -19,11 +19,12 @@ import { getMode } from "../services/settings";
 import { demoUserFor } from "../services/auth";
 import { patientContextText } from "../services/patient";
 import { toAction, toTask } from "../services/serializers";
+import { decideAgentAction } from "../services/agentActions";
 import { getSettings } from "../services/settings";
 import { runCareAgent } from "../ai/agents/careAgent";
 import { runDoctorAgent } from "../ai/agents/clinicalAgents";
 import { KeyMissingError } from "../ai/groq";
-import { executeTool, getTool, TOOLS } from "../ai/tools";
+import { TOOLS } from "../ai/tools";
 import { Trace } from "../ai/tracer";
 import { speak, transcribe } from "../ai/voice";
 import { enqueue } from "../worker/queue";
@@ -186,39 +187,7 @@ async function runTurn(user: UserRow, input: TurnInput) {
   };
 }
 
-async function decide(actionId: number, userId: number, decision: "approve" | "reject") {
-  const [action] = await db
-    .select()
-    .from(agentActionsTable)
-    .where(and(eq(agentActionsTable.id, actionId), eq(agentActionsTable.userId, userId)));
-  if (!action) throw notFound("Action not found");
-  if (action.status !== "pending") throw new HttpError(409, `This action was already ${action.status}`);
-  if (decision === "reject") {
-    const [row] = await db
-      .update(agentActionsTable)
-      .set({ status: "rejected", decidedAt: new Date() })
-      .where(eq(agentActionsTable.id, actionId))
-      .returning();
-    return row!;
-  }
-  if (!getTool(action.tool)) throw new HttpError(400, `Unknown tool ${action.tool}`);
-  try {
-    const result = await executeTool(action.tool, { patientId: userId, actorId: userId }, action.args);
-    const [row] = await db
-      .update(agentActionsTable)
-      .set({ status: "executed", result, decidedAt: new Date() })
-      .where(eq(agentActionsTable.id, actionId))
-      .returning();
-    return row!;
-  } catch (err) {
-    const [row] = await db
-      .update(agentActionsTable)
-      .set({ status: "failed", result: err instanceof Error ? err.message : String(err), decidedAt: new Date() })
-      .where(eq(agentActionsTable.id, actionId))
-      .returning();
-    return row!;
-  }
-}
+const decide = decideAgentAction;
 
 router.post("/ai/chat", requireAnyUser("patient"), async (req, res): Promise<void> => {
   const body = parseBody(AiChatBody, req);

@@ -2392,7 +2392,7 @@ components:
       properties:
         id: { type: integer }
         title: { type: string }
-        channel: { type: string, description: "text | voice | doctor" }
+        channel: { type: string, description: "text | voice | call | doctor (call = live voice-agent call)" }
         encounterId: { type: ["integer", "null"] }
         updatedAt: { type: string, format: date-time }
     ConversationDetail:
