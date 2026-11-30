@@ -8,7 +8,7 @@ import {
   nudgesTable,
   organizationsTable,
   patientProfilesTable,
-  recordFilesTable,
+  recordPagesTable,
   recordsTable,
   scheduleItemsTable,
   timelineEventsTable,
@@ -338,7 +338,7 @@ export async function seedIfEmpty() {
         createdAt: at(`${r.date}T18:00:00+05:30`),
       })
       .returning();
-    await db.insert(recordFilesTable).values({ recordId: rec!.id, data });
+    await db.insert(recordPagesTable).values({ recordId: rec!.id, position: 0, fileName: rec!.fileName, mimeType: "application/pdf", sizeBytes: data.length, storage: "db", data });
     recordIds.push(rec!.id);
   }
 

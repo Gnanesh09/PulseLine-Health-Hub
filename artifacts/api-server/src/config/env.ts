@@ -33,12 +33,19 @@ export const env = {
   pineconeIndex: opt("PINECONE_INDEX") ?? "pulseline-records",
   supabaseUrl: opt("SUPABASE_URL"),
 
+  /** ImageKit stores uploaded report photos/PDFs as private files. Without it, files go to Postgres. */
+  imagekitPrivateKey: opt("IMAGEKIT_PRIVATE_KEY"),
+  imagekitPublicKey: opt("IMAGEKIT_PUBLIC_KEY"),
+  imagekitUrlEndpoint: opt("IMAGEKIT_URL_ENDPOINT")?.replace(/\/+$/, ""),
+
   /** Set to "false" to disable the in-process background worker. */
   workerEnabled: opt("WORKER_ENABLED") !== "false",
   /** Set to "false" to skip demo data seeding on an empty database. */
   seedDemo: opt("SEED_DEMO_DATA") !== "false",
 
-  maxUploadBytes: 12 * 1024 * 1024,
+  /** Per file. One upload ("send") holds up to `maxUploadFiles` files. */
+  maxUploadBytes: 20 * 1024 * 1024,
+  maxUploadFiles: 10,
 };
 
 export type ServiceInfo = { name: string; configured: boolean; purpose: string; envVar: string };
@@ -48,6 +55,7 @@ export function serviceStatus(): ServiceInfo[] {
     { name: "Groq LLMs", configured: !!env.groqApiKey, purpose: "Agents, OCR, triage, summaries, evals", envVar: "GROQ_API_KEY" },
     { name: "Deepgram", configured: !!env.deepgramApiKey, purpose: "Voice: speech-to-text and text-to-speech", envVar: "DEEPGRAM_API_KEY" },
     { name: "Pinecone", configured: !!env.pineconeApiKey, purpose: "Vector search over health records (falls back to keyword search)", envVar: "PINECONE_API_KEY" },
+    { name: "ImageKit", configured: !!(env.imagekitPrivateKey && env.imagekitUrlEndpoint), purpose: "Stores report photos and PDFs (falls back to the database)", envVar: "IMAGEKIT_PRIVATE_KEY" },
     { name: "Admin password", configured: !!env.adminPassword, purpose: "Required to enable production mode", envVar: "PULSELINE_ADMIN_PASSWORD" },
     { name: "Session secret", configured: !env.sessionSecretIsDefault, purpose: "Signs login sessions", envVar: "SESSION_SECRET" },
   ];

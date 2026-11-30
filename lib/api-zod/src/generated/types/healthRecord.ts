@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { RecordFinding } from './recordFinding';
+import type { RecordPage } from './recordPage';
 import type { RecordStatus } from './recordStatus';
 import type { RecordType } from './recordType';
 
@@ -34,5 +35,8 @@ export interface HealthRecord {
   error?: string | null;
   /** @nullable */
   taskId?: number | null;
+  pageCount?: number;
+  /** Files in this record (detail view only). */
+  pages?: RecordPage[];
   createdAt: Date;
 }

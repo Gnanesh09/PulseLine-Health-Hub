@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { Camera, FileText, Loader2, Pill, Plus, Trash2, Upload, ImageIcon, AlertCircle } from "lucide-react";
@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { BottomSheet, Chip, ChipRow, EmptyState, ErrorState, Field, ListGroup, ListRow, PageHeader, PillButton, RowsSkeleton, Segmented, StatusBadge, errMsg, fieldCls } from "@/components/patient/kit";
 import { Switch } from "@/components/ui/switch";
+import { MAX_FILES, SelectedFilesGrid, mergeFiles, useFilePickers } from "@/components/patient/record-files";
 
 const TYPES: { id: RecordType; label: string }[] = [
   { id: "prescription", label: "Prescription" },
@@ -74,7 +75,7 @@ function RecordsTab({ onUpload }: { onUpload: () => void }) {
             href={`/app/records/${r.id}`}
             icon={r.mimeType.startsWith("image") ? ImageIcon : FileText}
             title={r.title}
-            subtitle={[TYPE_LABEL[r.recordType] ?? r.recordType, format(parseISO(r.recordDate || r.createdAt), "d MMM yyyy"), r.issuer].filter(Boolean).join(" · ")}
+            subtitle={[TYPE_LABEL[r.recordType] ?? r.recordType, format(parseISO(r.recordDate || r.createdAt), "d MMM yyyy"), (r.pageCount ?? 1) > 1 ? `${r.pageCount} files` : null, r.issuer].filter(Boolean).join(" · ")}
             trailing={<StatusPill status={r.status} />}
             testId={`link-record-${r.id}`}
           />
@@ -164,26 +165,36 @@ export default function RecordsPage() {
   const { toast } = useToast();
   const [tab, setTab] = useState<"records" | "meds">("records");
   const [medOpen, setMedOpen] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [type, setType] = useState<RecordType>("lab_report");
+  const close = () => { setSheetOpen(false); setFiles([]); setTitle(""); };
   const upload = useUploadRecord({
     mutation: {
       onSuccess: () => {
         qc.invalidateQueries({ queryKey: getListRecordsQueryKey() });
         qc.invalidateQueries({ queryKey: getGetPatientHomeQueryKey() });
         toast({ title: "Uploaded", description: "Reading it now" });
-        setFile(null); setTitle("");
+        close();
       },
       onError: (e) => toast({ title: "Upload failed", description: errMsg(e), variant: "destructive" }),
     },
   });
+  const addPicked = (picked: FileList) => {
+    const { files: next, skipped } = mergeFiles(files, picked, MAX_FILES);
+    if (skipped) toast({ title: "Some files were skipped", description: skipped, variant: "destructive" });
+    if (!next.length) return;
+    if (!files.length && !title) setTitle(next[0]!.name.replace(/\.[^.]+$/, ""));
+    setFiles(next);
+    setSheetOpen(true);
+  };
+  const pickers = useFilePickers(addPicked);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (file) upload.mutate({ data: { file, title: title || file.name, recordType: type } });
+    if (files.length) upload.mutate({ data: { files, title: title || files[0]!.name, recordType: type } });
   };
-  const pick = () => fileRef.current?.click();
+  const pick = () => pickers.openGallery();
 
   return (
     <div>
@@ -195,19 +206,27 @@ export default function RecordsPage() {
             : <PillButton size="sm" onClick={() => setMedOpen(true)} testId="button-add-medication"><Plus className="h-4 w-4" /> Add</PillButton>
         }
       />
-      <input ref={fileRef} type="file" accept="image/*,application/pdf" capture="environment" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); setTitle(f.name.replace(/\.[^.]+$/, "")); } e.target.value = ""; }} data-testid="input-file" />
+      {pickers.inputs}
       <div className="mb-4">
         <Segmented<"records" | "meds"> layoutId="rec-tab" value={tab} onChange={setTab} options={[{ value: "records", label: "Records" }, { value: "meds", label: "Medicines" }]} />
       </div>
       {tab === "records" ? <RecordsTab onUpload={pick} /> : <MedicationsTab addOpen={medOpen} setAddOpen={setMedOpen} />}
 
-      <BottomSheet open={!!file} onOpenChange={(o) => !o && setFile(null)} title="Add record" description={file?.name}>
+      <BottomSheet open={sheetOpen} onOpenChange={(o) => { if (!o && !upload.isPending) close(); }} title="Add record" description={`Up to ${MAX_FILES} photos or PDFs, 20 MB each. All pages are read together as one record.`}>
         <form onSubmit={submit} className="space-y-4">
-          <Field label="Title"><input value={title} onChange={(e) => setTitle(e.target.value)} className={fieldCls} data-testid="input-record-title" /></Field>
+          <SelectedFilesGrid
+            files={files}
+            onRemove={(i) => setFiles((f) => f.filter((_, j) => j !== i))}
+            onAddFiles={pickers.openGallery}
+            onCamera={pickers.openCamera}
+          />
+          <Field label="Title"><input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} className={fieldCls} data-testid="input-record-title" /></Field>
           <Field label="Type">
             <div className="flex flex-wrap gap-2">{TYPES.map((t) => <Chip key={t.id} active={type === t.id} onClick={() => setType(t.id)} testId={`chip-type-${t.id}`}>{t.label}</Chip>)}</div>
           </Field>
-          <PillButton type="submit" size="lg" className="w-full" disabled={upload.isPending} testId="button-upload">{upload.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Uploading</> : <><Upload className="h-4 w-4" /> Upload</>}</PillButton>
+          <PillButton type="submit" size="lg" className="w-full" disabled={upload.isPending || !files.length} testId="button-upload">
+            {upload.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Uploading {files.length} {files.length === 1 ? "file" : "files"}</> : <><Upload className="h-4 w-4" /> Upload {files.length > 1 ? `${files.length} files` : ""}</>}
+          </PillButton>
         </form>
       </BottomSheet>
     </div>

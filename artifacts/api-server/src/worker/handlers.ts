@@ -1,5 +1,5 @@
-import { db, encountersTable, evalRunsTable, recordFilesTable, recordsTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { db, encountersTable, evalRunsTable, recordsTable, timelineEventsTable } from "@workspace/db";
+import { and, eq } from "drizzle-orm";
 import { generatePatientBrief } from "../ai/agents/clinicalAgents";
 import { extract, ocr } from "../ai/agents/recordAgent";
 import { judgeRun, runEvalSuite } from "../ai/evals";
@@ -7,6 +7,7 @@ import { KeyMissingError } from "../ai/groq";
 import { indexRecord } from "../ai/rag";
 import { Trace } from "../ai/tracer";
 import { addTimelineEvent, createNudge, patientContextText } from "../services/patient";
+import { listPages, pageBytesForOcr } from "../services/recordFiles";
 import { registerHandler } from "./queue";
 import { logger } from "../lib/logger";
 
@@ -30,26 +31,37 @@ export function registerTaskHandlers() {
 }
 
 async function analyzeRecord(recordId: number) {
-  const [row] = await db
-    .select({ r: recordsTable, f: recordFilesTable })
-    .from(recordsTable)
-    .innerJoin(recordFilesTable, eq(recordFilesTable.recordId, recordsTable.id))
-    .where(eq(recordsTable.id, recordId));
-  if (!row) return;
-  const record = row.r;
+  const [record] = await db.select().from(recordsTable).where(eq(recordsTable.id, recordId));
+  if (!record) return;
+  const pages = await listPages(record);
+  if (!pages.length) return;
   await db.update(recordsTable).set({ status: "processing", error: null }).where(eq(recordsTable.id, recordId));
-  const trace = new Trace("record_analysis", "upload", record.patientId, `${record.title} (${record.mimeType})`);
+  const trace = new Trace(
+    "record_analysis",
+    "upload",
+    record.patientId,
+    `${record.title} (${pages.length === 1 ? record.mimeType : `${pages.length} files`})`,
+  );
 
   try {
-    let text: string;
-    try {
-      text = await ocr(trace, row.f.data, record.mimeType);
-    } catch (err) {
-      if (err instanceof KeyMissingError) {
-        throw new Error("AI key not set (GROQ_API_KEY) — photos can't be read yet. PDFs with text still work.");
+    // Read every page; one unreadable page doesn't sink the others.
+    const texts: string[] = [];
+    const pageErrors: string[] = [];
+    for (const page of pages) {
+      try {
+        const { data, mimeType } = await pageBytesForOcr(recordId, page);
+        const t = await ocr(trace, data, mimeType);
+        texts.push(pages.length > 1 ? `--- Page ${texts.length + pageErrors.length + 1} (${page.fileName}) ---\n${t}` : t);
+      } catch (err) {
+        if (err instanceof KeyMissingError) {
+          throw new Error("AI key not set (GROQ_API_KEY) — photos can't be read yet. PDFs with text still work.");
+        }
+        pageErrors.push(`${page.fileName}: ${err instanceof Error ? err.message : String(err)}`);
       }
-      throw err;
     }
+    if (!texts.length) throw new Error(pageErrors[0]?.replace(/^[^:]+: /, "") ?? "Couldn't read this record");
+    const text = texts.join("\n\n").slice(0, 60_000);
+    if (pageErrors.length) trace.note("ocr", "Some files unreadable", "skipped", pageErrors.join("; "));
 
     let analysis: Awaited<ReturnType<typeof extract>> | null = null;
     try {
@@ -67,8 +79,8 @@ async function analyzeRecord(recordId: number) {
         extractedText: text,
         title: analysis?.title && record.title.length < 4 ? analysis.title : record.title,
         recordType: record.recordType === "other" && analysis?.recordType ? analysis.recordType : record.recordType,
-        recordDate: analysis?.recordDate ?? record.recordDate,
-        issuer: analysis?.issuer ?? record.issuer,
+        recordDate: record.recordDate ?? analysis?.recordDate ?? null,
+        issuer: record.issuer ?? analysis?.issuer ?? null,
         aiSummary: analysis?.summary || (analysis ? null : "Text saved. AI summary unavailable — GROQ_API_KEY not set."),
         findings: analysis?.findings ?? [],
         medicationsDetected: detectedMeds.map((m) => [m.name, m.dosage, m.frequency].filter(Boolean).join(" ")),
@@ -82,6 +94,10 @@ async function analyzeRecord(recordId: number) {
     if (indexed) await db.update(recordsTable).set({ vectorIndexed: true }).where(eq(recordsTable.id, recordId));
 
     const abnormal = (analysis?.findings ?? []).filter((f) => f.flag && f.flag !== "normal");
+    // A re-read replaces the record's timeline entry instead of adding a second one.
+    await db
+      .delete(timelineEventsTable)
+      .where(and(eq(timelineEventsTable.refType, "record"), eq(timelineEventsTable.refId, recordId)));
     const occurred = updated!.recordDate ? new Date(`${updated!.recordDate}T09:00:00+05:30`) : new Date();
     await addTimelineEvent({
       patientId: record.patientId,

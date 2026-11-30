@@ -48,7 +48,15 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     return;
   }
   if (err && typeof err === "object" && "code" in err && err.code === "LIMIT_FILE_SIZE") {
-    res.status(413).json({ error: "File is too large (max 12 MB)" });
+    res.status(413).json({
+      error: req.path.includes("/records") ? "A file is too large. Each photo or PDF can be up to 20 MB." : "File is too large",
+    });
+    return;
+  }
+  if (err && typeof err === "object" && "code" in err && (err.code === "LIMIT_FILE_COUNT" || err.code === "LIMIT_UNEXPECTED_FILE")) {
+    res.status(400).json({
+      error: req.path.includes("/records") ? "You can send up to 10 photos or PDFs at a time." : "Send one file at a time",
+    });
     return;
   }
   (req.log ?? logger).error({ err }, "Unhandled error");

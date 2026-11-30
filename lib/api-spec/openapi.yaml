@@ -327,7 +327,7 @@ paths:
     post:
       operationId: uploadRecord
       tags: [patient]
-      summary: Upload a PDF or image. OCR + AI analysis + embedding run asynchronously.
+      summary: Upload one record made of up to 10 photos or PDFs (max 20 MB each). OCR + AI analysis + embedding run asynchronously.
       requestBody:
         required: true
         content:
@@ -354,6 +354,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthRecord"
+    patch:
+      operationId: updateRecord
+      tags: [patient]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordUpdateInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthRecord"
     delete:
       operationId: deleteRecord
       tags: [patient]
@@ -362,6 +380,45 @@ paths:
       responses:
         "204":
           description: Deleted
+  /patient/records/{id}/pages:
+    post:
+      operationId: addRecordPages
+      tags: [patient]
+      summary: Add photos or PDFs to a record (10 per record in total). The record is read again.
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/RecordPagesInput"
+      responses:
+        "200":
+          description: Pages added, analysis queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthRecord"
+  /patient/records/{id}/pages/{pageId}:
+    delete:
+      operationId: deleteRecordPage
+      tags: [patient]
+      summary: Remove one photo or PDF from a record. The record is read again.
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+        - name: pageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Page removed, analysis queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthRecord"
   /patient/records/{id}/reanalyze:
     post:
       operationId: reanalyzeRecord
@@ -1886,16 +1943,53 @@ components:
           items: { type: string }
         error: { type: ["string", "null"] }
         taskId: { type: ["integer", "null"] }
+        pageCount: { type: integer }
+        pages:
+          type: array
+          description: Files in this record (detail view only).
+          items:
+            $ref: "#/components/schemas/RecordPage"
         createdAt: { type: string, format: date-time }
+    RecordPage:
+      type: object
+      required: [id, position, fileName, mimeType, sizeBytes, url]
+      properties:
+        id: { type: integer, description: "0 for records uploaded before multi-page support" }
+        position: { type: integer }
+        fileName: { type: string }
+        mimeType: { type: string }
+        sizeBytes: { type: integer }
+        url: { type: string }
+        thumbUrl: { type: ["string", "null"] }
     RecordUploadInput:
       type: object
-      required: [file]
+      required: [files]
       properties:
-        file:
-          type: string
-          format: binary
+        files:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            format: binary
         title: { type: string }
         recordType: { $ref: "#/components/schemas/RecordType" }
+    RecordPagesInput:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            format: binary
+    RecordUpdateInput:
+      type: object
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+        recordType: { $ref: "#/components/schemas/RecordType" }
+        recordDate: { type: ["string", "null"], format: date }
+        issuer: { type: ["string", "null"], maxLength: 120 }
     Medication:
       type: object
       required: [id, name, active, times]

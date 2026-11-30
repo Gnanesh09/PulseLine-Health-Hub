@@ -15,7 +15,7 @@ docker compose up --build
 
 Open **http://localhost:3000**. That's it — Postgres, the API and the web app start together, and demo data is seeded on first boot.
 
-Optional: `cp .env.example .env` and add free keys (Groq, Deepgram, Pinecone) to turn on the AI features, then `docker compose up --build` again.
+Optional: `cp .env.example .env` and add free keys (Groq, Deepgram, Pinecone) to turn on the AI features, and ImageKit keys to store report photos and PDFs in ImageKit instead of the database. Then run `docker compose up --build` again.
 
 ## Run it without Docker
 
@@ -46,7 +46,7 @@ Demo accounts share the password `pulseline123`. The admin password is whatever 
 
 1. `/app` — home, today's medicines, AI prompts at the bottom ("Add medicines from your visit?").
 2. `/app/timeline` — the Pulse Line, year by year.
-3. `/app/records` — upload a report or prescription photo; the background agent reads it (OCR), extracts values, flags abnormal results, and puts it on the timeline.
+3. `/app/records` — upload a report: up to 10 photos or PDFs at once (20 MB each), stored in ImageKit when its keys are set; the background agent reads it (OCR), extracts values, flags abnormal results, and puts it on the timeline.
 4. `/app/ai` — tap **Call PulseLine** and just talk (see *Call mode* below), or type "What did my last sugar report say?" or "I have chest pain" to see the safety guardrail. Actions the AI wants to take appear as approval cards.
 5. `/org/scan` — scan or type Ramesh's Pulse ID. A visit opens and an AI brief is generated in the background. Ask the patient's history by text or voice, then close the visit; the summary lands on the patient's timeline.
 6. `/admin` — approve CarePlus Diagnostics, switch modes, edit the app layout (server-driven UI), and inspect every AI run, model fallback and eval score.

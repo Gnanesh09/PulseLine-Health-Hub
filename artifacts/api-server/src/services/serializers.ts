@@ -81,7 +81,10 @@ export function toOrganization(o: OrganizationRow, staffCount = 0) {
   };
 }
 
-export function toRecord(r: RecordRow, opts: { includeText?: boolean } = {}) {
+type SerializablePage = { id: number; position: number; fileName: string; mimeType: string; sizeBytes: number };
+
+export function toRecord(r: RecordRow, opts: { includeText?: boolean; pages?: SerializablePage[] } = {}) {
+  const fileUrl = `/api/patient/records/${r.id}/file`;
   return {
     id: r.id,
     title: r.title,
@@ -90,7 +93,7 @@ export function toRecord(r: RecordRow, opts: { includeText?: boolean } = {}) {
     fileName: r.fileName,
     mimeType: r.mimeType,
     sizeBytes: r.sizeBytes,
-    fileUrl: `/api/patient/records/${r.id}/file`,
+    fileUrl,
     recordDate: r.recordDate,
     issuer: r.issuer,
     extractedText: opts.includeText ? r.extractedText : null,
@@ -100,6 +103,16 @@ export function toRecord(r: RecordRow, opts: { includeText?: boolean } = {}) {
     tags: r.tags ?? [],
     error: r.error,
     taskId: r.taskId,
+    pageCount: r.pageCount,
+    pages: opts.pages?.map((p) => ({
+      id: p.id,
+      position: p.position,
+      fileName: p.fileName,
+      mimeType: p.mimeType,
+      sizeBytes: p.sizeBytes,
+      url: p.id ? `${fileUrl}?page=${p.id}` : fileUrl,
+      thumbUrl: p.mimeType.startsWith("image/") ? (p.id ? `${fileUrl}?page=${p.id}&thumb=1` : `${fileUrl}?thumb=1`) : null,
+    })),
     createdAt: iso(r.createdAt)!,
   };
 }

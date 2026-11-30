@@ -50,18 +50,47 @@ export const recordsTable = pgTable(
     error: text("error"),
     taskId: integer("task_id"),
     vectorIndexed: boolean("vector_indexed").notNull().default(false),
+    /** Number of files (photos / PDFs) in this record — one upload holds up to 10. */
+    pageCount: integer("page_count").notNull().default(1),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("records_patient_idx").on(t.patientId)],
 );
 
-/** Raw file bytes kept apart from metadata so list queries stay light. */
+/**
+ * Legacy single-file storage (records created before multi-page uploads).
+ * New uploads use `record_pages`; reads fall back to this table.
+ */
 export const recordFilesTable = pgTable("record_files", {
   recordId: integer("record_id")
     .primaryKey()
     .references(() => recordsTable.id, { onDelete: "cascade" }),
   data: bytea("data").notNull(),
 });
+
+/**
+ * One file (page) of a record. Stored in ImageKit (private file) when
+ * IMAGEKIT_* keys are set, otherwise in Postgres (`data`).
+ */
+export const recordPagesTable = pgTable(
+  "record_pages",
+  {
+    id: serial("id").primaryKey(),
+    recordId: integer("record_id")
+      .notNull()
+      .references(() => recordsTable.id, { onDelete: "cascade" }),
+    position: integer("position").notNull().default(0),
+    fileName: text("file_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull().default(0),
+    storage: text("storage").notNull().default("db"), // imagekit | db
+    imagekitFileId: text("imagekit_file_id"),
+    imagekitPath: text("imagekit_path"),
+    data: bytea("data"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("record_pages_record_idx").on(t.recordId)],
+);
 
 export const medicationsTable = pgTable(
   "medications",
@@ -153,6 +182,7 @@ export const nudgesTable = pgTable(
 );
 
 export type RecordRow = typeof recordsTable.$inferSelect;
+export type RecordPageRow = typeof recordPagesTable.$inferSelect;
 export type MedicationRow = typeof medicationsTable.$inferSelect;
 export type ScheduleItemRow = typeof scheduleItemsTable.$inferSelect;
 export type TimelineEventRow = typeof timelineEventsTable.$inferSelect;

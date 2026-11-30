@@ -488,6 +488,18 @@ export interface RecordFinding {
   referenceRange?: string | null;
 }
 
+export interface RecordPage {
+  /** 0 for records uploaded before multi-page support */
+  id: number;
+  position: number;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  url: string;
+  /** @nullable */
+  thumbUrl?: string | null;
+}
+
 export interface HealthRecord {
   id: number;
   title: string;
@@ -513,13 +525,38 @@ export interface HealthRecord {
   error?: string | null;
   /** @nullable */
   taskId?: number | null;
+  pageCount?: number;
+  /** Files in this record (detail view only). */
+  pages?: RecordPage[];
   createdAt: string;
 }
 
 export interface RecordUploadInput {
-  file: Blob | File;
+  /** @maxItems 10 */
+  files: (Blob | File)[];
   title?: string;
   recordType?: RecordType;
+}
+
+export interface RecordPagesInput {
+  /** @maxItems 10 */
+  files: (Blob | File)[];
+}
+
+export interface RecordUpdateInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title?: string;
+  recordType?: RecordType;
+  /** @nullable */
+  recordDate?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  issuer?: string | null;
 }
 
 export interface Medication {

@@ -8,7 +8,8 @@
 import type { RecordType } from './recordType';
 
 export interface RecordUploadInput {
-  file: Blob | File;
+  /** @maxItems 10 */
+  files: (Blob | File)[];
   title?: string;
   recordType?: RecordType;
 }

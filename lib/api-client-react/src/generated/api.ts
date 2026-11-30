@@ -87,6 +87,8 @@ import type {
   PatientProfileUpdate,
   PatientSignupInput,
   PulseCard,
+  RecordPagesInput,
+  RecordUpdateInput,
   RecordUploadInput,
   ScanInput,
   ScheduleItem,
@@ -1856,11 +1858,11 @@ export const getUploadRecordUrl = () => {
 }
 
 /**
- * @summary Upload a PDF or image. OCR + AI analysis + embedding run asynchronously.
+ * @summary Upload one record made of up to 10 photos or PDFs (max 20 MB each). OCR + AI analysis + embedding run asynchronously.
  */
 export const uploadRecord = async (recordUploadInput: RecordUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<HealthRecord> => {
     const formData = new FormData();
-formData.append(`file`, recordUploadInput.file);
+recordUploadInput.files.forEach(value => formData.append(`files`, value));
 if(recordUploadInput.title !== undefined) {
  formData.append(`title`, recordUploadInput.title);
  }
@@ -1916,7 +1918,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UploadRecordMutationVariables = {data: BodyType<RecordUploadInput>}
 
     /**
- * @summary Upload a PDF or image. OCR + AI analysis + embedding run asynchronously.
+ * @summary Upload one record made of up to 10 photos or PDFs (max 20 MB each). OCR + AI analysis + embedding run asynchronously.
  */
 export const useUploadRecord = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadRecord>>, TError,UploadRecordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -2024,6 +2026,89 @@ export function useGetRecord<TData = Awaited<ReturnType<typeof getRecord>>, TErr
 
 
 
+export const getUpdateRecordUrl = (id: number,) => {
+
+
+
+
+  return `/api/patient/records/${id}`
+}
+
+export const updateRecord = async (id: number,
+    recordUpdateInput: RecordUpdateInput, options?: Parameters<typeof customFetch>[1]): Promise<HealthRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<HealthRecord>(getUpdateRecordUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(recordUpdateInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateRecordMutationKey = () => ['updateRecord'] as const;
+
+export const getUpdateRecordMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRecord>>, TError,UpdateRecordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateRecord>>, TError,UpdateRecordMutationVariables, TContext> => {
+
+const mutationKey = getUpdateRecordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateRecord>>, UpdateRecordMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateRecord(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateRecordMutationResult = NonNullable<Awaited<ReturnType<typeof updateRecord>>>
+    export type UpdateRecordMutationBody = BodyType<RecordUpdateInput>
+    export type UpdateRecordMutationError = ErrorType<unknown>
+    export type UpdateRecordMutationVariables = {id: number;data: BodyType<RecordUpdateInput>}
+
+    export const useUpdateRecord = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRecord>>, TError,UpdateRecordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateRecord>>,
+        TError,
+        UpdateRecordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateRecordMutationOptions(options), queryClient);
+    }
+
 export const getDeleteRecordUrl = (id: number,) => {
 
 
@@ -2090,6 +2175,159 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getDeleteRecordMutationOptions(options), queryClient);
+    }
+
+export const getAddRecordPagesUrl = (id: number,) => {
+
+
+
+
+  return `/api/patient/records/${id}/pages`
+}
+
+/**
+ * @summary Add photos or PDFs to a record (10 per record in total). The record is read again.
+ */
+export const addRecordPages = async (id: number,
+    recordPagesInput: RecordPagesInput, options?: Parameters<typeof customFetch>[1]): Promise<HealthRecord> => {
+    const formData = new FormData();
+recordPagesInput.files.forEach(value => formData.append(`files`, value));
+
+  return customFetch<HealthRecord>(getAddRecordPagesUrl(id),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getAddRecordPagesMutationKey = () => ['addRecordPages'] as const;
+
+export const getAddRecordPagesMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addRecordPages>>, TError,AddRecordPagesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addRecordPages>>, TError,AddRecordPagesMutationVariables, TContext> => {
+
+const mutationKey = getAddRecordPagesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addRecordPages>>, AddRecordPagesMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  addRecordPages(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddRecordPagesMutationResult = NonNullable<Awaited<ReturnType<typeof addRecordPages>>>
+    export type AddRecordPagesMutationBody = BodyType<RecordPagesInput>
+    export type AddRecordPagesMutationError = ErrorType<unknown>
+    export type AddRecordPagesMutationVariables = {id: number;data: BodyType<RecordPagesInput>}
+
+    /**
+ * @summary Add photos or PDFs to a record (10 per record in total). The record is read again.
+ */
+export const useAddRecordPages = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addRecordPages>>, TError,AddRecordPagesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addRecordPages>>,
+        TError,
+        AddRecordPagesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddRecordPagesMutationOptions(options), queryClient);
+    }
+
+export const getDeleteRecordPageUrl = (id: number,
+    pageId: number,) => {
+
+
+
+
+  return `/api/patient/records/${id}/pages/${pageId}`
+}
+
+/**
+ * @summary Remove one photo or PDF from a record. The record is read again.
+ */
+export const deleteRecordPage = async (id: number,
+    pageId: number, options?: Parameters<typeof customFetch>[1]): Promise<HealthRecord> => {
+
+  return customFetch<HealthRecord>(getDeleteRecordPageUrl(id,pageId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteRecordPageMutationKey = () => ['deleteRecordPage'] as const;
+
+export const getDeleteRecordPageMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteRecordPage>>, TError,DeleteRecordPageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteRecordPage>>, TError,DeleteRecordPageMutationVariables, TContext> => {
+
+const mutationKey = getDeleteRecordPageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteRecordPage>>, DeleteRecordPageMutationVariables> = (props) => {
+          const {id,pageId} = props ?? {};
+
+          return  deleteRecordPage(id,pageId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteRecordPageMutationResult = NonNullable<Awaited<ReturnType<typeof deleteRecordPage>>>
+
+    export type DeleteRecordPageMutationError = ErrorType<unknown>
+    export type DeleteRecordPageMutationVariables = {id: number;pageId: number}
+
+    /**
+ * @summary Remove one photo or PDF from a record. The record is read again.
+ */
+export const useDeleteRecordPage = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteRecordPage>>, TError,DeleteRecordPageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteRecordPage>>,
+        TError,
+        DeleteRecordPageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteRecordPageMutationOptions(options), queryClient);
     }
 
 export const getReanalyzeRecordUrl = (id: number,) => {

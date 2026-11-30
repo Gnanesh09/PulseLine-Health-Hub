@@ -500,16 +500,30 @@ export const ListRecordsResponseItem = zod.object({
   "tags": zod.array(zod.string()).optional(),
   "error": zod.string().nullish(),
   "taskId": zod.int().nullish(),
+  "pageCount": zod.int().optional(),
+  "pages": zod.array(zod.object({
+  "id": zod.int().describe('0 for records uploaded before multi-page support'),
+  "position": zod.int(),
+  "fileName": zod.string(),
+  "mimeType": zod.string(),
+  "sizeBytes": zod.int(),
+  "url": zod.string(),
+  "thumbUrl": zod.string().nullish()
+})).optional().describe('Files in this record (detail view only).'),
   "createdAt": zod.coerce.date()
 })
 export const ListRecordsResponse = zod.array(ListRecordsResponseItem)
 
 
 /**
- * @summary Upload a PDF or image. OCR + AI analysis + embedding run asynchronously.
+ * @summary Upload one record made of up to 10 photos or PDFs (max 20 MB each). OCR + AI analysis + embedding run asynchronously.
  */
+export const uploadRecordBodyFilesMax = 10;
+
+
+
 export const UploadRecordBody = zod.object({
-  "file": zod.instanceof(Blob),
+  "files": zod.array(zod.instanceof(Blob)).max(uploadRecordBodyFilesMax),
   "title": zod.string().optional(),
   "recordType": zod.enum(['prescription', 'lab_report', 'imaging', 'discharge_summary', 'insurance', 'other']).optional()
 })
@@ -538,6 +552,16 @@ export const UploadRecordResponse = zod.object({
   "tags": zod.array(zod.string()).optional(),
   "error": zod.string().nullish(),
   "taskId": zod.int().nullish(),
+  "pageCount": zod.int().optional(),
+  "pages": zod.array(zod.object({
+  "id": zod.int().describe('0 for records uploaded before multi-page support'),
+  "position": zod.int(),
+  "fileName": zod.string(),
+  "mimeType": zod.string(),
+  "sizeBytes": zod.int(),
+  "url": zod.string(),
+  "thumbUrl": zod.string().nullish()
+})).optional().describe('Files in this record (detail view only).'),
   "createdAt": zod.coerce.date()
 })
 
@@ -570,6 +594,71 @@ export const GetRecordResponse = zod.object({
   "tags": zod.array(zod.string()).optional(),
   "error": zod.string().nullish(),
   "taskId": zod.int().nullish(),
+  "pageCount": zod.int().optional(),
+  "pages": zod.array(zod.object({
+  "id": zod.int().describe('0 for records uploaded before multi-page support'),
+  "position": zod.int(),
+  "fileName": zod.string(),
+  "mimeType": zod.string(),
+  "sizeBytes": zod.int(),
+  "url": zod.string(),
+  "thumbUrl": zod.string().nullish()
+})).optional().describe('Files in this record (detail view only).'),
+  "createdAt": zod.coerce.date()
+})
+
+
+export const UpdateRecordParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const updateRecordBodyTitleMax = 120;
+
+export const updateRecordBodyIssuerMax = 120;
+
+
+
+export const UpdateRecordBody = zod.object({
+  "title": zod.string().min(1).max(updateRecordBodyTitleMax).optional(),
+  "recordType": zod.enum(['prescription', 'lab_report', 'imaging', 'discharge_summary', 'insurance', 'other']).optional(),
+  "recordDate": zod.coerce.date().nullish(),
+  "issuer": zod.string().max(updateRecordBodyIssuerMax).nullish()
+})
+
+export const UpdateRecordResponse = zod.object({
+  "id": zod.int(),
+  "title": zod.string(),
+  "recordType": zod.enum(['prescription', 'lab_report', 'imaging', 'discharge_summary', 'insurance', 'other']),
+  "status": zod.enum(['queued', 'processing', 'ready', 'failed']),
+  "fileName": zod.string(),
+  "mimeType": zod.string(),
+  "sizeBytes": zod.int().optional(),
+  "fileUrl": zod.string().nullish(),
+  "recordDate": zod.coerce.date().nullish(),
+  "issuer": zod.string().nullish(),
+  "extractedText": zod.string().nullish(),
+  "aiSummary": zod.string().nullish(),
+  "findings": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string(),
+  "unit": zod.string().nullish(),
+  "flag": zod.string().nullish().describe('normal | high | low | critical'),
+  "referenceRange": zod.string().nullish()
+})).optional(),
+  "medicationsDetected": zod.array(zod.string()).optional(),
+  "tags": zod.array(zod.string()).optional(),
+  "error": zod.string().nullish(),
+  "taskId": zod.int().nullish(),
+  "pageCount": zod.int().optional(),
+  "pages": zod.array(zod.object({
+  "id": zod.int().describe('0 for records uploaded before multi-page support'),
+  "position": zod.int(),
+  "fileName": zod.string(),
+  "mimeType": zod.string(),
+  "sizeBytes": zod.int(),
+  "url": zod.string(),
+  "thumbUrl": zod.string().nullish()
+})).optional().describe('Files in this record (detail view only).'),
   "createdAt": zod.coerce.date()
 })
 
@@ -579,6 +668,105 @@ export const DeleteRecordParams = zod.object({
 })
 
 export const DeleteRecordResponse = zod.void()
+
+
+/**
+ * @summary Add photos or PDFs to a record (10 per record in total). The record is read again.
+ */
+export const AddRecordPagesParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const addRecordPagesBodyFilesMax = 10;
+
+
+
+export const AddRecordPagesBody = zod.object({
+  "files": zod.array(zod.instanceof(Blob)).max(addRecordPagesBodyFilesMax)
+})
+
+export const AddRecordPagesResponse = zod.object({
+  "id": zod.int(),
+  "title": zod.string(),
+  "recordType": zod.enum(['prescription', 'lab_report', 'imaging', 'discharge_summary', 'insurance', 'other']),
+  "status": zod.enum(['queued', 'processing', 'ready', 'failed']),
+  "fileName": zod.string(),
+  "mimeType": zod.string(),
+  "sizeBytes": zod.int().optional(),
+  "fileUrl": zod.string().nullish(),
+  "recordDate": zod.coerce.date().nullish(),
+  "issuer": zod.string().nullish(),
+  "extractedText": zod.string().nullish(),
+  "aiSummary": zod.string().nullish(),
+  "findings": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string(),
+  "unit": zod.string().nullish(),
+  "flag": zod.string().nullish().describe('normal | high | low | critical'),
+  "referenceRange": zod.string().nullish()
+})).optional(),
+  "medicationsDetected": zod.array(zod.string()).optional(),
+  "tags": zod.array(zod.string()).optional(),
+  "error": zod.string().nullish(),
+  "taskId": zod.int().nullish(),
+  "pageCount": zod.int().optional(),
+  "pages": zod.array(zod.object({
+  "id": zod.int().describe('0 for records uploaded before multi-page support'),
+  "position": zod.int(),
+  "fileName": zod.string(),
+  "mimeType": zod.string(),
+  "sizeBytes": zod.int(),
+  "url": zod.string(),
+  "thumbUrl": zod.string().nullish()
+})).optional().describe('Files in this record (detail view only).'),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Remove one photo or PDF from a record. The record is read again.
+ */
+export const DeleteRecordPageParams = zod.object({
+  "id": zod.coerce.number().int(),
+  "pageId": zod.coerce.number().int()
+})
+
+export const DeleteRecordPageResponse = zod.object({
+  "id": zod.int(),
+  "title": zod.string(),
+  "recordType": zod.enum(['prescription', 'lab_report', 'imaging', 'discharge_summary', 'insurance', 'other']),
+  "status": zod.enum(['queued', 'processing', 'ready', 'failed']),
+  "fileName": zod.string(),
+  "mimeType": zod.string(),
+  "sizeBytes": zod.int().optional(),
+  "fileUrl": zod.string().nullish(),
+  "recordDate": zod.coerce.date().nullish(),
+  "issuer": zod.string().nullish(),
+  "extractedText": zod.string().nullish(),
+  "aiSummary": zod.string().nullish(),
+  "findings": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string(),
+  "unit": zod.string().nullish(),
+  "flag": zod.string().nullish().describe('normal | high | low | critical'),
+  "referenceRange": zod.string().nullish()
+})).optional(),
+  "medicationsDetected": zod.array(zod.string()).optional(),
+  "tags": zod.array(zod.string()).optional(),
+  "error": zod.string().nullish(),
+  "taskId": zod.int().nullish(),
+  "pageCount": zod.int().optional(),
+  "pages": zod.array(zod.object({
+  "id": zod.int().describe('0 for records uploaded before multi-page support'),
+  "position": zod.int(),
+  "fileName": zod.string(),
+  "mimeType": zod.string(),
+  "sizeBytes": zod.int(),
+  "url": zod.string(),
+  "thumbUrl": zod.string().nullish()
+})).optional().describe('Files in this record (detail view only).'),
+  "createdAt": zod.coerce.date()
+})
 
 
 export const ReanalyzeRecordParams = zod.object({
@@ -609,6 +797,16 @@ export const ReanalyzeRecordResponse = zod.object({
   "tags": zod.array(zod.string()).optional(),
   "error": zod.string().nullish(),
   "taskId": zod.int().nullish(),
+  "pageCount": zod.int().optional(),
+  "pages": zod.array(zod.object({
+  "id": zod.int().describe('0 for records uploaded before multi-page support'),
+  "position": zod.int(),
+  "fileName": zod.string(),
+  "mimeType": zod.string(),
+  "sizeBytes": zod.int(),
+  "url": zod.string(),
+  "thumbUrl": zod.string().nullish()
+})).optional().describe('Files in this record (detail view only).'),
   "createdAt": zod.coerce.date()
 })
 
@@ -1884,6 +2082,16 @@ export const GetEncounterResponse = zod.object({
   "tags": zod.array(zod.string()).optional(),
   "error": zod.string().nullish(),
   "taskId": zod.int().nullish(),
+  "pageCount": zod.int().optional(),
+  "pages": zod.array(zod.object({
+  "id": zod.int().describe('0 for records uploaded before multi-page support'),
+  "position": zod.int(),
+  "fileName": zod.string(),
+  "mimeType": zod.string(),
+  "sizeBytes": zod.int(),
+  "url": zod.string(),
+  "thumbUrl": zod.string().nullish()
+})).optional().describe('Files in this record (detail view only).'),
   "createdAt": zod.coerce.date()
 })),
   "medications": zod.array(zod.object({
