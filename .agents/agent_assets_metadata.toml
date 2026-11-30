@@ -42,3 +42,17 @@ mtime_ms = 1796048211703
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:a48a476c-5451-46d8-a45e-001b7988bb1a/9885c489-b3a7-4708-a81c-d22c0f3d5ed3/b5f20070-05f7-4f41-95b5-6221a1b09475"
 storage_version_token = "1796048255069776"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "NBOBguibC9lW-CKFKi8ZI"
+uri = "file://.local/outputs/PulseLine-Pitch-Deck.pdf"
+type = "pdf"
+title = "PulseLine Pitch Deck (PDF, final)"
+description = "Final 10-slide Scaler pitch deck with the Bengaluru launch and feedback plan."
+logical_id = "2246fe82-62d3-4d45-91af-8105f8efa345"
+content_hash = "sha256:1e4c1b65d0f9a3b48a6f7944989dcda331d6288de604ed43dacec777ede77b14"
+size = 494370
+mtime_ms = 1796051059227
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:a48a476c-5451-46d8-a45e-001b7988bb1a/2246fe82-62d3-4d45-91af-8105f8efa345/50f38cb4-10c4-4c79-bf68-df017fa598d4"
+storage_version_token = "1796051060263511"
+content_type = "application/pdf"

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "8df46d68-ae83-41cc-a881-d91f71de14c3",
+    "position": 1,
+    "filepath": "src/pages/slides/Cover.tsx",
+    "title": "Cover",
+    "description": "Cover",
+    "speakerNotes": ""
+  },
+  {
+    "id": "9902cfaa-99ac-4bb9-91de-65243ea56e79",
+    "position": 2,
+    "filepath": "src/pages/slides/Problem.tsx",
+    "title": "The problem",
+    "description": "The problem",
+    "speakerNotes": ""
+  },
+  {
+    "id": "6a4c8d86-42c4-43f6-8a21-70e3cfd6b0c7",
+    "position": 3,
+    "filepath": "src/pages/slides/WhyNow.tsx",
+    "title": "Why now",
+    "description": "Why now",
+    "speakerNotes": ""
+  },
+  {
+    "id": "e7d3051c-e4da-4d65-b75e-6087822d9c1c",
+    "position": 4,
+    "filepath": "src/pages/slides/Users.tsx",
+    "title": "Who it is for",
+    "description": "Who it is for",
+    "speakerNotes": ""
+  },
+  {
+    "id": "8bb83a2d-007d-4652-a4f7-e44c039ebbee",
+    "position": 5,
+    "filepath": "src/pages/slides/Product.tsx",
+    "title": "The product",
+    "description": "The product",
+    "speakerNotes": ""
+  },
+  {
+    "id": "e6542da7-1c69-4cce-aea3-b8deecea91e0",
+    "position": 6,
+    "filepath": "src/pages/slides/Sos.tsx",
+    "title": "Emergency SOS",
+    "description": "Emergency SOS",
+    "speakerNotes": ""
+  },
+  {
+    "id": "119ab763-3783-4a22-b6d1-cff7d433bdb8",
+    "position": 7,
+    "filepath": "src/pages/slides/Voice.tsx",
+    "title": "Voice AI",
+    "description": "Voice AI",
+    "speakerNotes": ""
+  },
+  {
+    "id": "aac6295e-82eb-45f7-9906-74e35fb82008",
+    "position": 8,
+    "filepath": "src/pages/slides/Safety.tsx",
+    "title": "Safety and trust",
+    "description": "Safety and trust",
+    "speakerNotes": ""
+  },
+  {
+    "id": "3e382d46-69fd-4505-96b1-a1d57e76cc86",
+    "position": 9,
+    "filepath": "src/pages/slides/Risks.tsx",
+    "title": "Dependencies and risks",
+    "description": "Dependencies and risks",
+    "speakerNotes": ""
+  },
+  {
+    "id": "8dc92181-a8bf-4143-919b-2d178e398014",
+    "position": 10,
+    "filepath": "src/pages/slides/Launch.tsx",
+    "title": "Launch plan",
+    "description": "Launch plan",
+    "speakerNotes": ""
+  }
+]
