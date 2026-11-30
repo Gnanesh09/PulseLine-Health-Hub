@@ -2,9 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { format, parseISO } from "date-fns";
 import { CalendarCheck, Keyboard, Loader2, Mic, MicOff, Phone, PhoneOff, Radio, RotateCcw, Siren } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatHospitalTime } from "@/lib/utils";
 import type { AgentState, CallCard, CallItem, useVoiceCall } from "@/lib/voiceCall";
 import { HospitalCard } from "@/components/patient/hospitals";
 import { PillButton } from "@/components/patient/kit";
@@ -79,7 +78,7 @@ function AppointmentCard({ a }: { a: Extract<CallCard, { kind: "appointment" }>[
         <div className="min-w-0">
           <div className="text-[10px] uppercase tracking-[0.18em] text-[#1f6b3f]">Visit requested</div>
           <div className="font-domine font-bold text-[15px] leading-snug">{a.organizationName}</div>
-          <div className="text-[13px] text-[#3d5a47]">{format(parseISO(a.startsAt), "EEE d MMM, h:mm a")}{a.reason ? ` · ${a.reason}` : ""}</div>
+          <div className="text-[13px] text-[#3d5a47]">{formatHospitalTime(a.startsAt, "EEE d MMM, h:mm a")}{a.reason ? ` · ${a.reason}` : ""}</div>
           <div className="mt-1 text-[12px] text-[#3d5a47]">The hospital will confirm it. You&apos;ll see it under Care.</div>
         </div>
       </div>

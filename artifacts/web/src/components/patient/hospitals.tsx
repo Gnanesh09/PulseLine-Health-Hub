@@ -17,7 +17,7 @@ import {
   type Appointment,
   type HospitalCard as HospitalCardData,
 } from "@workspace/api-client-react";
-import { cn } from "@/lib/utils";
+import { cn, formatHospitalTime } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { getPosition } from "@/lib/realtime";
 import { BottomSheet, EmptyState, ErrorState, PillButton, Shimmer, errMsg, fieldCls } from "@/components/patient/kit";
@@ -69,7 +69,7 @@ export function BookVisitSheet({ hospital, onClose, defaultReason, elevated }: {
   const book = useRequestAppointment({
     mutation: {
       onSuccess: (a) => {
-        toast({ title: "Visit requested", description: `${a.organizationName} will confirm ${format(parseISO(a.startsAt), "EEE d MMM, h:mm a")}.` });
+        toast({ title: "Visit requested", description: `${a.organizationName} will confirm ${formatHospitalTime(a.startsAt, "EEE d MMM, h:mm a")}.` });
         qc.invalidateQueries({ queryKey: getListMyAppointmentsQueryKey() });
         qc.invalidateQueries({ queryKey: getGetHospitalSlotsQueryKey(id) });
         setPicked(null);
@@ -111,7 +111,7 @@ export function BookVisitSheet({ hospital, onClose, defaultReason, elevated }: {
                 )}
                 data-testid={`button-slot-${s.startsAt}`}
               >
-                {format(parseISO(s.startsAt), "h:mm a")}
+                {formatHospitalTime(s.startsAt, "h:mm a")}
               </button>
             ))}
           </div>
@@ -123,7 +123,7 @@ export function BookVisitSheet({ hospital, onClose, defaultReason, elevated }: {
             testId="button-confirm-booking"
           >
             {book.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarClock className="h-4 w-4" />}
-            {picked ? `Request ${format(parseISO(picked), "EEE d MMM, h:mm a")}` : "Pick a time"}
+            {picked ? `Request ${formatHospitalTime(picked, "EEE d MMM, h:mm a")}` : "Pick a time"}
           </PillButton>
         </div>
       )}
@@ -186,7 +186,7 @@ function AppointmentRow({ a }: { a: Appointment }) {
       <CalendarClock className="h-5 w-5 shrink-0 text-[#c4281a]" />
       <div className="min-w-0 flex-1">
         <div className="text-[13.5px] font-medium truncate">{a.organizationName}</div>
-        <div className="text-[12px] text-muted-foreground">{format(parseISO(a.startsAt), "EEE d MMM, h:mm a")}{a.note ? ` · ${a.note}` : ""}</div>
+        <div className="text-[12px] text-muted-foreground">{formatHospitalTime(a.startsAt, "EEE d MMM, h:mm a")}{a.note ? ` · ${a.note}` : ""}</div>
       </div>
       <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium capitalize", tone)}>{a.status}</span>
       {(a.status === "requested" || a.status === "confirmed") && new Date(a.startsAt) > new Date() && (

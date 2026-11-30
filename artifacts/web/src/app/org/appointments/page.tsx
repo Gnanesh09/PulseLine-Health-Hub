@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { format, parseISO } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Check, X } from "lucide-react";
 import {
@@ -10,7 +9,7 @@ import {
   useListOrgAppointments,
   type Appointment,
 } from "@workspace/api-client-react";
-import { cn } from "@/lib/utils";
+import { cn, formatHospitalTime } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Empty, ErrorState, PageHeader, Pill, Skel, btn, errMsg, field } from "@/components/org/kit";
 
@@ -33,8 +32,8 @@ function Row({ a }: { a: Appointment }) {
     <div className="rounded-[22px] border border-[#f1e3da] bg-white px-5 py-4" data-testid={`row-org-appointment-${a.id}`}>
       <div className="flex flex-wrap items-center gap-4">
         <div className="w-28 shrink-0">
-          <div className="text-xs text-muted-foreground">{format(parseISO(a.startsAt), "EEE d MMM")}</div>
-          <div className="font-domine text-lg font-bold">{format(parseISO(a.startsAt), "h:mm a")}</div>
+          <div className="text-xs text-muted-foreground">{formatHospitalTime(a.startsAt, "EEE d MMM")}</div>
+          <div className="font-domine text-lg font-bold">{formatHospitalTime(a.startsAt, "h:mm a")}</div>
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">

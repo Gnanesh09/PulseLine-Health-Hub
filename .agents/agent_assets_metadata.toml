@@ -1,0 +1,44 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "mUAe39MF_m50ZUVV4_1MK"
+uri = "file://generated-artifacts/demo-video/pulseline-demo.mp4"
+type = "video"
+title = "PulseLine demo video (silent, 2:40)"
+description = "Real app footage with title cards and captions, ready for your voiceover."
+logical_id = "3cad11b6-0c9b-4732-b78f-6ce5902945e8"
+content_hash = "sha256:9e33d2c830583dd57cc5ee47dfad4d671ff33cf393c0d93cae58ec4aba233126"
+size = 5265657
+mtime_ms = 1796048181631
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:a48a476c-5451-46d8-a45e-001b7988bb1a/3cad11b6-0c9b-4732-b78f-6ce5902945e8/ebfc0469-96cd-48c5-b09b-73ed018ca9f7"
+storage_version_token = "1796048252367767"
+content_type = "video/mp4"
+
+[[outputs]]
+id = "5ronITBo0q6mIURvGF26n"
+uri = "file://generated-artifacts/demo-video/pulseline-demo-script.md"
+type = "text"
+title = "Voiceover script with timings"
+description = "Line-by-line narration matched to the video timestamps."
+logical_id = "38b48e6e-dcd5-444f-aa6a-30e25ee600a2"
+content_hash = "sha256:cd3fb09f97d5003b5d147f18b6c69bfced1c579d10d838a1ff6de05d5c2a446b"
+size = 4387
+mtime_ms = 1796048242163
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:a48a476c-5451-46d8-a45e-001b7988bb1a/38b48e6e-dcd5-444f-aa6a-30e25ee600a2/d404ecbf-de1b-4532-b2b8-aee5fdb47307"
+storage_version_token = "1796048253734401"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "FrjFX1OFF7vVP6MYg6MER"
+uri = "file://generated-artifacts/demo-video/pulseline-demo-clips.zip"
+type = "unspecified"
+title = "Edit-ready clips (11 scenes, no captions)"
+description = "Each scene separately, for retiming in your video editor."
+logical_id = "9885c489-b3a7-4708-a81c-d22c0f3d5ed3"
+content_hash = "sha256:3752206ca4b1af9fe181ee680856c53b33d57cba567afc4ba9d2f2b4c259df0f"
+size = 4471364
+mtime_ms = 1796048211703
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:a48a476c-5451-46d8-a45e-001b7988bb1a/9885c489-b3a7-4708-a81c-d22c0f3d5ed3/b5f20070-05f7-4f41-95b5-6221a1b09475"
+storage_version_token = "1796048255069776"
+content_type = "application/octet-stream"
