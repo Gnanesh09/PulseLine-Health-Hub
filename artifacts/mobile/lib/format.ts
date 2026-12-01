@@ -55,6 +55,13 @@ export function dayMonth(iso: string | Date): string {
   return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
 }
 
+/** "Wed 2 Dec, 4:30 PM" */
+export function formatDateTime(iso: string | Date | null | undefined): string {
+  if (!iso) return '';
+  const d = typeof iso === 'string' ? new Date(iso) : iso;
+  return `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}, ${time(d)}`;
+}
+
 export function longToday(d = new Date()): string {
   return `${LONG_WEEKDAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`;
 }

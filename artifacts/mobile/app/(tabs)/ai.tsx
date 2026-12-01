@@ -2,6 +2,7 @@
 import React from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
+import { useListAgentActions } from '@workspace/api-client-react';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { AppText, Chip, IconButton, KeyMissingNote, useBottomInset, useTopInset } from '@/components/ui';
 import { ChatWelcome } from '@/components/ai/ChatWelcome';
@@ -18,20 +19,26 @@ export default function AskScreen() {
   const withBar = useBottomInset(true);
   const kb = useKeyboardVisible();
   const { items, busy, lastTurn, send, reset } = useChat();
+  const pending = useListAgentActions({ status: 'pending' });
+  const waiting = pending.data?.length ?? 0;
   const openVoice = () => router.push('/voice');
   const reversed = [...items].reverse();
   const suggestions = !busy && lastTurn?.suggestions?.length ? lastTurn.suggestions.slice(0, 4) : [];
 
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.canvas }}>
-      <View style={{ paddingTop: top + space.sm, paddingHorizontal: space.page, paddingBottom: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+      <View style={{ paddingTop: top + space.sm, paddingHorizontal: space.page, paddingBottom: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <View style={{ flex: 1 }}>
           <AppText variant="label" color="ink3">
             Care assistant
           </AppText>
-          <AppText variant="display">Ask PulseLine</AppText>
+          <AppText variant="display" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            Ask PulseLine
+          </AppText>
         </View>
-        {items.length ? <IconButton testID="button-new-chat" icon="edit-3" onPress={reset} /> : null}
+        <IconButton testID="button-approvals" size={40} icon="check-square" badge={waiting || undefined} onPress={() => router.push('/approvals')} />
+        <IconButton testID="button-history" size={40} icon="clock" onPress={() => router.push('/conversations')} />
+        {items.length ? <IconButton testID="button-new-chat" size={40} icon="edit-3" onPress={reset} /> : null}
       </View>
 
       {items.length === 0 ? (

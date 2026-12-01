@@ -54,6 +54,14 @@ function RootNav({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="nudges" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="sos" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="voice" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="voice-steps" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="conversations" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="approvals" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="schedule-new" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="family" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="medicine-edit" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="records/edit" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="care/request" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>

@@ -1,11 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import Animated, { FadeInUp, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import type { AiTurn } from '@workspace/api-client-react';
-import { AppText, Illustration, Pill } from '@/components/ui';
+import { AppText, Illustration, Pill, PressableScale } from '@/components/ui';
+import { ActionCard, TriageCard } from '@/components/ai/Cards';
 import { useColors } from '@/hooks/useColors';
-import { toneColors, urgency } from '@/constants/meta';
 import { radius, space } from '@/constants/layout';
 
 export type ChatItem =
@@ -43,32 +43,67 @@ export function MessageBubble({ item }: { item: ChatItem }) {
             ))}
           </View>
         ) : null}
-        {t?.actions?.length ? (
-          <View style={styles.wrap}>
-            {t.actions.map((a) => (
-              <Pill key={a.id} label={`${a.title} · ${a.status}`} icon="zap" tone={a.status === 'executed' || a.status === 'approved' ? 'ok' : a.status === 'pending' ? 'warn' : 'neutral'} />
-            ))}
-          </View>
-        ) : null}
+        {t?.actions?.map((a) => <ActionCard key={a.id} action={a} />)}
+        {t ? <Trace turn={t} /> : null}
       </View>
     </Animated.View>
   );
 }
 
-function TriageCard({ triage }: { triage: NonNullable<AiTurn['triage']> }) {
-  const u = urgency[triage.urgency] ?? urgency.routine!;
-  const tone = toneColors[u.tone];
+/** "How PulseLine thought": the steps and tools behind an answer. */
+function Trace({ turn }: { turn: AiTurn }) {
+  const c = useColors();
+  const [open, setOpen] = useState(false);
+  if (!turn.steps.length && !turn.toolCalls.length) return null;
   return (
-    <View style={[styles.triage, { backgroundColor: tone.bg }]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Feather name="activity" size={14} color={tone.fg} />
-        <AppText variant="label" weight="semibold" style={{ color: tone.fg }}>
-          {u.label}
+    <View style={[styles.trace, { backgroundColor: c.subtle }]}>
+      <PressableScale testID="button-toggle-trace" haptics={false} scaleTo={0.99} onPress={() => setOpen((o) => !o)} style={styles.traceHead}>
+        <Feather name="zap" size={12} color={c.warn} />
+        <AppText variant="caption" color="ink3" style={{ flex: 1 }}>
+          How PulseLine thought
         </AppText>
-      </View>
-      <AppText variant="label" color="ink">
-        {triage.recommendedAction}
-      </AppText>
+        <Feather name={open ? 'chevron-up' : 'chevron-down'} size={14} color={c.ink3} />
+      </PressableScale>
+      {open ? (
+        <View style={{ gap: 6, paddingTop: 4 }}>
+          {turn.steps.map((s, i) => (
+            <View key={`s${i}`} style={styles.traceRow}>
+              <View style={[styles.traceDot, { backgroundColor: s.status === 'ok' ? c.brand : s.status === 'error' ? c.brandDeep : c.lineStrong }]} />
+              <View style={{ flex: 1 }}>
+                <AppText variant="caption" weight="semibold">
+                  {s.label}
+                  {s.durationMs != null ? ` · ${s.durationMs} ms` : ''}
+                </AppText>
+                {s.detail ? (
+                  <AppText variant="caption" color="ink3">
+                    {s.detail}
+                  </AppText>
+                ) : null}
+              </View>
+            </View>
+          ))}
+          {turn.toolCalls.map((tc, i) => (
+            <View key={`t${i}`} style={styles.traceRow}>
+              <View style={[styles.traceDot, { backgroundColor: c.sun, borderRadius: 2 }]} />
+              <View style={{ flex: 1 }}>
+                <AppText variant="caption" weight="semibold">
+                  {tc.tool} ({tc.status})
+                </AppText>
+                {tc.resultPreview ? (
+                  <AppText variant="caption" color="ink3" numberOfLines={2}>
+                    {tc.resultPreview}
+                  </AppText>
+                ) : null}
+              </View>
+            </View>
+          ))}
+          {turn.model ? (
+            <AppText variant="caption" color="ink3">
+              Model: {turn.model}
+            </AppText>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -113,5 +148,8 @@ const styles = StyleSheet.create({
   ai: { paddingHorizontal: 16, paddingVertical: 12, borderRadius: 22, borderTopLeftRadius: 6 },
   dots: { flexDirection: 'row', gap: 5, alignSelf: 'flex-start', paddingVertical: 16 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  triage: { padding: space.md, borderRadius: radius.md, gap: 4 },
+  trace: { borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: space.sm },
+  traceHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  traceRow: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
+  traceDot: { width: 8, height: 8, borderRadius: 4, marginTop: 4 },
 });

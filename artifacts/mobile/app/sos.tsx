@@ -5,12 +5,12 @@
  */
 import React, { useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useQueryClient } from '@tanstack/react-query';
 import { getGetPatientHomeQueryKey, raiseSos, useGetMyEmergency, type SosInput } from '@workspace/api-client-react';
-import { AppText, Button, Chip, Screen, SheetHeader } from '@/components/ui';
+import { AppText, Button, Chip, Field, Screen, SheetHeader } from '@/components/ui';
 import { EmergencyStatus } from '@/components/sos/EmergencyStatus';
 import { Waveform } from '@/components/ai/Waveform';
 import { useVoiceRecorder } from '@/hooks/useVoiceRecorder';
@@ -32,7 +32,9 @@ export default function SosScreen() {
   const [picked, setPicked] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [emergencyId, setEmergencyId] = useState<number | null>(null);
+  const params = useLocalSearchParams<{ emergencyId?: string }>();
+  const [emergencyId, setEmergencyId] = useState<number | null>(params.emergencyId ? Number(params.emergencyId) || null : null);
+  const [typed, setTyped] = useState('');
   const [keyMissing, setKeyMissing] = useState<string[]>([]);
   const heldAt = useRef(0);
 
@@ -133,8 +135,26 @@ export default function SosScreen() {
             <Chip key={q} label={q} active={picked === q} onPress={() => setPicked(picked === q ? null : q)} testID={`chip-sos-${q}`} />
           ))}
         </View>
-        {picked ? (
-          <Button testID="button-sos-send" label={`Send SOS: ${picked}`} icon="send" loading={sending} onPress={() => send({ text: picked })} />
+        <Field
+          testID="input-sos-text"
+          icon="edit-3"
+          placeholder="Or type it, e.g. my father collapsed"
+          value={typed}
+          onChangeText={setTyped}
+          returnKeyType="send"
+          onSubmitEditing={() => {
+            const text = [picked, typed.trim()].filter(Boolean).join('. ');
+            if (text) send({ text });
+          }}
+        />
+        {picked || typed.trim() ? (
+          <Button
+            testID="button-sos-send"
+            label={picked && !typed.trim() ? `Send SOS: ${picked}` : 'Send SOS'}
+            icon="send"
+            loading={sending}
+            onPress={() => send({ text: [picked, typed.trim()].filter(Boolean).join('. ') })}
+          />
         ) : null}
       </View>
 

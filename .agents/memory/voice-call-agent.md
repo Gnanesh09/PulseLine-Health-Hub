@@ -8,3 +8,5 @@ description: Provider behaviour and safety decisions for call mode that the code
 - Red-flag regexes are advice-grade (they match questions and negations). Anything that auto-writes on a match (call SOS) must also pass the clear-current-emergency check; otherwise ask once.
   **Why:** review found "benefits" matched "fits" and "I have no chest pain" would auto-dispatch.
 - No mic in the sandbox: Chromium's fake-audio-capture flag with a Deepgram TTS wav drives a real call end to end.
+- In the call-engine page, never await AudioContext.resume() unguarded: without a user tap it never resolves (WebView/headless), and the call hung on "Calling...". Race it with a short timeout.
+- Testing a spoken call: Deepgram TTS a question to a 16 kHz wav, pad with leading silence, and pass it via Chromium's fake-audio-capture file flag with %noloop.

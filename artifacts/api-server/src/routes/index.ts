@@ -9,6 +9,7 @@ import orgRouter, { directoryRouter } from "./org";
 import adminRouter from "./admin";
 import mcpRouter from "./mcp";
 import emergencyRouter from "./emergency";
+import callEngineRouter from "./callEngine";
 
 const router: IRouter = Router();
 
@@ -19,6 +20,8 @@ router.use(directoryRouter);
 // Records first: its file route allows doctors/family, unlike the rest of /patient.
 router.use(recordsRouter);
 router.use(patientRouter);
+// Public page the phone app runs live calls in (auth happens on the call socket).
+router.use(callEngineRouter);
 router.use(aiRouter);
 router.use(orgRouter);
 router.use(emergencyRouter);

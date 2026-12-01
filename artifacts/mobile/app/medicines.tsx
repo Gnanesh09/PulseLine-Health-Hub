@@ -1,8 +1,10 @@
-/** Medicines: what you take, when, and who prescribed it. */
+/** Medicines: what you take, when, and who prescribed it. Tap one to change it. */
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
-import { useListMedications } from '@workspace/api-client-react';
-import { AppText, Card, EmptyState, ErrorState, FadeIn, Illustration, Pill, Screen, SectionHeader, SheetHeader, SkeletonList } from '@/components/ui';
+import { Switch, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { getGetPatientHomeQueryKey, getListMedicationsQueryKey, getListScheduleQueryKey, useListMedications, useUpdateMedication } from '@workspace/api-client-react';
+import { AppText, Card, EmptyState, IconButton, ErrorState, FadeIn, Illustration, Pill, Screen, SectionHeader, SheetHeader, SkeletonList } from '@/components/ui';
 import { useColors } from '@/hooks/useColors';
 import { errorMessage } from '@/lib/api';
 import { clock } from '@/lib/format';
@@ -14,15 +16,26 @@ export default function MedicinesScreen() {
   const active = (q.data ?? []).filter((m) => m.active);
   const past = (q.data ?? []).filter((m) => !m.active);
   const tiles = [c.tileRose, c.tileSun, c.tileMint, c.tileSky];
+  const qc = useQueryClient();
+  const toggle = useUpdateMedication({
+    mutation: {
+      onSuccess: () => {
+        qc.invalidateQueries({ queryKey: getListMedicationsQueryKey() });
+        qc.invalidateQueries({ queryKey: getListScheduleQueryKey() });
+        qc.invalidateQueries({ queryKey: getGetPatientHomeQueryKey() });
+      },
+    },
+  });
+  const add = () => router.push('/medicine-edit');
 
   return (
-    <Screen testID="screen-medicines" withTabBar={false} header={<SheetHeader title="Medicines" />} onRefresh={() => q.refetch()} refreshing={q.isRefetching}>
+    <Screen testID="screen-medicines" withTabBar={false} header={<SheetHeader title="Medicines" right={<IconButton testID="button-add-med" icon="plus" tone="brand" onPress={add} />} />} onRefresh={() => q.refetch()} refreshing={q.isRefetching}>
       {q.isLoading ? (
         <SkeletonList count={4} />
       ) : q.isError ? (
         <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />
       ) : !q.data?.length ? (
-        <EmptyState art="pills" title="No medicines yet" body="Upload a prescription and the AI adds your medicines and reminders." />
+        <EmptyState art="pills" title="No medicines yet" body="Upload a prescription and the AI adds your medicines and reminders, or add one yourself." action="Add medicine" onAction={add} />
       ) : (
         <>
           <FadeIn>
@@ -46,7 +59,7 @@ export default function MedicinesScreen() {
                 <SectionHeader title={g.title} />
                 {g.items.map((m, i) => (
                   <FadeIn key={m.id} index={i}>
-                    <Card style={[styles.med, !m.active && { opacity: 0.65 }]}>
+                    <Card testID={`card-med-${m.id}`} onPress={() => router.push({ pathname: '/medicine-edit', params: { id: String(m.id) } })} style={[styles.med, !m.active && { opacity: 0.65 }]}>
                       <View style={[styles.icon, { backgroundColor: tiles[i % tiles.length] }]}>
                         <Illustration name="pills" size={40} />
                       </View>
@@ -67,6 +80,13 @@ export default function MedicinesScreen() {
                           {m.prescribedBy ? <Pill label={m.prescribedBy} icon="user" /> : null}
                         </View>
                       </View>
+                      <Switch
+                        testID={`switch-med-${m.id}`}
+                        value={m.active}
+                        onValueChange={(v) => toggle.mutate({ id: m.id, data: { active: v } })}
+                        trackColor={{ true: c.ok, false: c.lineStrong }}
+                        thumbColor="#fff"
+                      />
                     </Card>
                   </FadeIn>
                 ))}

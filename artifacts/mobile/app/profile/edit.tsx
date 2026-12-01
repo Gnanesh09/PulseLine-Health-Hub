@@ -13,6 +13,9 @@ import { space } from '@/constants/layout';
 
 const BLOOD = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
 const GENDER = ['female', 'male', 'other'];
+const LANGS = ['English', 'Hindi', 'Marathi', 'Tamil', 'Telugu', 'Kannada', 'Bengali'];
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const num = (s: string) => (s.trim() && !Number.isNaN(Number(s)) ? Number(s) : undefined);
 const list = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
 
 export default function EditProfile() {
@@ -21,7 +24,7 @@ export default function EditProfile() {
   const bottom = useBottomInset(false);
   const qc = useQueryClient();
   const profile = useGetMyProfile();
-  const [f, setF] = useState({ name: '', phone: '', city: '', bloodGroup: '', gender: '', conditions: '', allergies: '', ecName: '', ecPhone: '' });
+  const [f, setF] = useState({ name: '', phone: '', dob: '', city: '', state: '', pincode: '', language: '', height: '', weight: '', bloodGroup: '', gender: '', conditions: '', allergies: '', ecName: '', ecPhone: '' });
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
 
   useEffect(() => {
@@ -30,7 +33,13 @@ export default function EditProfile() {
     setF({
       name: p.name,
       phone: p.phone ?? '',
+      dob: p.dateOfBirth ?? '',
       city: p.city ?? '',
+      state: p.state ?? '',
+      pincode: p.pincode ?? '',
+      language: p.language ?? '',
+      height: p.heightCm != null ? String(p.heightCm) : '',
+      weight: p.weightKg != null ? String(p.weightKg) : '',
       bloodGroup: p.bloodGroup ?? '',
       gender: p.gender ?? '',
       conditions: p.conditions.join(', '),
@@ -59,7 +68,13 @@ export default function EditProfile() {
       data: {
         name: f.name.trim(),
         ...(f.phone.trim() ? { phone: f.phone.trim() } : {}),
+        ...(f.dob.trim() ? { dateOfBirth: f.dob.trim() } : {}),
         ...(f.city.trim() ? { city: f.city.trim() } : {}),
+        ...(f.state.trim() ? { state: f.state.trim() } : {}),
+        ...(f.pincode.trim() ? { pincode: f.pincode.trim() } : {}),
+        ...(f.language ? { language: f.language } : {}),
+        ...(num(f.height) != null ? { heightCm: num(f.height) } : {}),
+        ...(num(f.weight) != null ? { weightKg: num(f.weight) } : {}),
         ...(f.bloodGroup ? { bloodGroup: f.bloodGroup } : {}),
         ...(f.gender ? { gender: f.gender } : {}),
         conditions: list(f.conditions),
@@ -85,7 +100,42 @@ export default function EditProfile() {
         <>
           <Field testID="input-name" label="Full name" icon="user" value={f.name} onChangeText={set('name')} />
           <Field testID="input-phone" label="Phone" icon="phone" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
+          <Field
+            testID="input-dob"
+            label="Date of birth"
+            icon="calendar"
+            value={f.dob}
+            onChangeText={set('dob')}
+            placeholder="YYYY-MM-DD"
+            error={f.dob.trim() && !DATE.test(f.dob.trim()) ? 'Use the format 1980-05-21' : null}
+          />
           <Field testID="input-city" label="City" icon="map-pin" value={f.city} onChangeText={set('city')} />
+          <View style={{ flexDirection: 'row', gap: space.md }}>
+            <View style={{ flex: 1 }}>
+              <Field testID="input-state" label="State" value={f.state} onChangeText={set('state')} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Field testID="input-pincode" label="Pincode" value={f.pincode} onChangeText={set('pincode')} keyboardType="number-pad" maxLength={6} />
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: space.md }}>
+            <View style={{ flex: 1 }}>
+              <Field testID="input-height" label="Height (cm)" value={f.height} onChangeText={set('height')} keyboardType="decimal-pad" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Field testID="input-weight" label="Weight (kg)" value={f.weight} onChangeText={set('weight')} keyboardType="decimal-pad" />
+            </View>
+          </View>
+          <View style={{ gap: space.sm }}>
+            <AppText variant="label" color="ink2">
+              Language
+            </AppText>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              {LANGS.map((l) => (
+                <Chip key={l} label={l} active={f.language === l} onPress={() => set('language')(f.language === l ? '' : l)} testID={`chip-lang-${l}`} />
+              ))}
+            </View>
+          </View>
 
           <View style={{ gap: space.sm }}>
             <AppText variant="label" color="ink2">
@@ -118,7 +168,7 @@ export default function EditProfile() {
               {errorMessage(save.error)}
             </AppText>
           ) : null}
-          <Button testID="button-save-profile" label="Save" loading={save.isPending} disabled={f.name.trim().length < 2} onPress={submit} />
+          <Button testID="button-save-profile" label="Save" loading={save.isPending} disabled={f.name.trim().length < 2 || (!!f.dob.trim() && !DATE.test(f.dob.trim()))} onPress={submit} />
         </>
       )}
     </KeyboardAwareScrollViewCompat>

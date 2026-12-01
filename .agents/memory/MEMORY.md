@@ -3,5 +3,5 @@
 - [Next.js on Replit + Docker](nextjs-replit-docker.md) — dev origins for screenshots, build-time rewrites, standalone output paths.
 - [Emergency dispatch](emergency-dispatch.md) — SOS realtime is single-process + polling; per-emergency lock for every transition; audio MIME is sniffed.
 - [Patient home pinned sections](patient-home-layout.md) — top 3 home sections are fixed; UI editor must mirror the shared pinned list.
-- [Live voice call](voice-call-agent.md) — Deepgram agent fallback chain, barge-in audio rules, voice approvals, how to test calls without a mic.
-- [Mobile app](mobile-app.md) — bearer auth, authed images, js-tabs, fonts, screenshots, Expo FormData rule, turn-based voice call, onboarding redirect.
+- [Live voice call](voice-call-agent.md) — Deepgram fallback chain, barge-in, approvals, resume() must not be awaited, testing calls without a mic.
+- [Mobile app](mobile-app.md) — bearer auth, authed images, WebView live call, web feature parity rule, fonts, CDP screenshots, Expo FormData.
