@@ -51,8 +51,21 @@ export async function addTimelineEvent(e: typeof timelineEventsTable.$inferInser
   return row!;
 }
 
-/** Make sure today's medication doses exist as schedule items (idempotent). */
+/**
+ * Make sure today's medication doses exist as schedule items (idempotent).
+ * Runs under a per-patient advisory lock: the web and mobile apps load several
+ * screens at once, and without it parallel requests insert the same doses twice.
+ */
 export async function ensureTodaySchedule(patientId: number): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(${7_200_000 + patientId})`);
+    await ensureTodayScheduleLocked(tx, patientId);
+  });
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function ensureTodayScheduleLocked(db: Tx, patientId: number): Promise<void> {
   const start = new Date();
   start.setHours(0, 0, 0, 0);
   const end = new Date(start.getTime() + 24 * 3600_000);
