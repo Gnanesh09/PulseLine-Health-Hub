@@ -47,5 +47,6 @@ export function useVoiceRecorder() {
   const m = state.metering;
   const level = !state.isRecording ? 0 : m == null ? 0.35 + Math.random() * 0.35 : Math.max(0.08, Math.min(1, (m + 55) / 50));
 
-  return { start, stop, recording: state.isRecording, durationMs: state.durationMillis, level, denied };
+  // `metering` is the raw dB value (null on web) used by the call screen to hear when you stop talking.
+  return { start, stop, recording: state.isRecording, durationMs: state.durationMillis, level, metering: m ?? null, denied };
 }

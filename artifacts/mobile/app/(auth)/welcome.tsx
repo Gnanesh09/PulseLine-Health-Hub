@@ -3,7 +3,6 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
-import Animated, { FadeInDown, FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { testLogin, useGetSystemStatus, useListTestPersonas } from '@workspace/api-client-react';
 import { AppText, Avatar, Button, PressableScale, Skeleton, useBottomInset, useTopInset } from '@/components/ui';
 import { Illustration } from '@/components/ui/Card';
@@ -22,12 +21,6 @@ export default function Welcome() {
   const patients = (personas.data ?? []).filter((p) => p.role === 'patient');
   const { run, error, busy } = useSessionLogin();
 
-  const float = useSharedValue(0);
-  React.useEffect(() => {
-    float.value = withRepeat(withSequence(withTiming(-10, { duration: 1800 }), withTiming(0, { duration: 1800 })), -1, true);
-  }, [float]);
-  const floatStyle = useAnimatedStyle(() => ({ transform: [{ translateY: float.value }] }));
-
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.canvas }} contentContainerStyle={{ paddingBottom: bottom }} showsVerticalScrollIndicator={false}>
       <LinearGradient colors={[c.brand, '#ff6a4d']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, { paddingTop: top + space.lg }]}>
@@ -39,30 +32,28 @@ export default function Welcome() {
             PulseLine
           </AppText>
         </View>
-        <Animated.View style={[styles.art, floatStyle]}>
+        <View style={styles.art}>
           <Illustration name="heart" size={210} />
-        </Animated.View>
-        <View style={[styles.orb, { backgroundColor: 'rgba(255,200,61,0.35)', top: 90, right: -40 }]} />
-        <View style={[styles.orb, { backgroundColor: 'rgba(255,255,255,0.14)', bottom: -30, left: -50, width: 180, height: 180 }]} />
+        </View>
       </LinearGradient>
 
       <View style={styles.body}>
-        <Animated.View entering={FadeInUp.duration(500)} style={{ gap: 8 }}>
+        <View style={{ gap: 8 }}>
           <AppText variant="display">Your whole health, on one line.</AppText>
           <AppText variant="body" color="ink2">
             Reports, medicines, visits and help in an emergency. One PulseLine ID that every hospital can read.
           </AppText>
-        </Animated.View>
+        </View>
 
-        <Animated.View entering={FadeInDown.delay(150).duration(500)} style={{ gap: space.md }}>
+        <View style={{ gap: space.md }}>
           <Button testID="button-create-account" label="Create account" onPress={() => router.push('/sign-up')} />
           <Button testID="button-sign-in" label="I already have an account" variant="outline" onPress={() => router.push('/sign-in')} />
-        </Animated.View>
+        </View>
 
         {status.isLoading ? <Skeleton height={120} radius={radius.lg} /> : null}
 
         {isTest ? (
-          <Animated.View entering={FadeInDown.delay(260).duration(500)} style={{ gap: space.md }}>
+          <View style={{ gap: space.md }}>
             <View style={styles.demoHead}>
               <AppText variant="heading">Try a demo patient</AppText>
               <AppText variant="caption" color="ink3">
@@ -94,7 +85,7 @@ export default function Welcome() {
                 </PressableScale>
               ))
             )}
-          </Animated.View>
+          </View>
         ) : null}
 
         {error ? (
@@ -118,7 +109,6 @@ const styles = StyleSheet.create({
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   logo: { width: 32, height: 32, borderRadius: 10, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   art: { alignSelf: 'center', marginTop: 40, zIndex: 2 },
-  orb: { position: 'absolute', width: 140, height: 140, borderRadius: 999 },
   body: { padding: space.page, gap: space.xl, marginTop: space.sm },
   demoHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   persona: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg },

@@ -30,6 +30,7 @@ const queryClient = new QueryClient({
  *  care/        book a slot at one hospital
  *  profile/     Pulse card, details, edit
  *  medicines, nudges, sos, voice              (full-screen flows)
+ *  onboarding   first-time setup questions (opened from the tabs when not finished)
  */
 function RootNav({ fontsReady }: { fontsReady: boolean }) {
   const { ready, signedIn } = useAuth();
@@ -53,6 +54,7 @@ function RootNav({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="nudges" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="sos" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="voice" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />

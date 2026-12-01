@@ -11,3 +11,7 @@ description: Non-obvious rules for the Expo patient app (auth, private images, t
 - Every screen has skeleton loaders and uses PNG 3D illustrations, not only icons (user request).
 - Verifying signed-in screens: the testing subagent and the Screenshot tool cannot sign in on the private Expo domain. Working method: get a token from `/api/auth/test-login`, launch `/repl/tools/bin/chromium` headless with remote debugging against the local Expo web port, set localStorage `pulseline.session.token`, then navigate and screenshot via CDP (Node's built-in WebSocket).
 - Screens load several queries at once, so server "ensure X exists on read" helpers need a per-patient lock or they insert duplicates (this happened with today's medication schedule).
+- Uploads from the phone: Expo's fetch rejects RN-style `{uri,name,type}` FormData parts ("Unsupported FormDataPart implementation"). Append an object with `name/type/size` and `bytes()`/`arrayBuffer()` (backed by expo-file-system `File`) instead.
+  **Why:** this broke voice turns and photo uploads on real phones; web never showed it.
+- Voice call is turn-based over the REST voice endpoint with dB voice detection, not the Deepgram WebSocket: expo-audio's iOS AudioStream forces the `.record` session category (no playback) and Expo Go has no PCM stream player.
+- New accounts are sent from the tabs layout to the onboarding screen until `onboardingComplete`. Sign-up saves `onboardingStep: 1`, so both web and mobile treat "step 1 with no date of birth" as step 0.

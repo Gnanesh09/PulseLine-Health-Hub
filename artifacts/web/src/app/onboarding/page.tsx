@@ -62,7 +62,9 @@ export default function OnboardingPage() {
     if (!p || init.current) return;
     init.current = true;
     if (p.onboardingComplete) { router.replace("/app"); return; }
-    setStep(Math.min(Math.max(p.onboardingStep || 0, 0), TOTAL - 1));
+    // Sign-up saves step 1, but the birthday question is step 0: ask it if it's still empty.
+    const saved = p.onboardingStep === 1 && !p.dateOfBirth ? 0 : p.onboardingStep || 0;
+    setStep(Math.min(Math.max(saved, 0), TOTAL - 1));
     setF((o) => ({
       ...o, dateOfBirth: p.dateOfBirth?.slice(0, 10) || "", gender: p.gender || "", city: p.city || "", state: p.state || "", pincode: p.pincode || "",
       language: p.language || "English", bloodGroup: p.bloodGroup || "", heightCm: p.heightCm?.toString() || "", weightKg: p.weightKg?.toString() || "",

@@ -34,20 +34,30 @@ export const recordType: Record<string, { label: string; icon: Icon; tone: Tone;
 };
 export const RECORD_TYPES = Object.keys(recordType) as (keyof typeof recordType)[];
 
-export const timelineKind: Record<string, { icon: Icon; tone: Tone }> = {
-  signup: { icon: 'flag', tone: 'brand' },
-  record: { icon: 'file-text', tone: 'info' },
-  visit: { icon: 'home', tone: 'ok' },
-  medication: { icon: 'droplet', tone: 'brand' },
-  diagnosis: { icon: 'clipboard', tone: 'sun' },
-  lab: { icon: 'bar-chart-2', tone: 'info' },
-  care_request: { icon: 'message-square', tone: 'neutral' },
-  ai_insight: { icon: 'zap', tone: 'sun' },
-  family: { icon: 'users', tone: 'ok' },
-  milestone: { icon: 'award', tone: 'sun' },
-  emergency: { icon: 'alert-triangle', tone: 'brand' },
-  appointment: { icon: 'calendar', tone: 'info' },
+export const timelineKind: Record<string, { icon: Icon; tone: Tone; label: string }> = {
+  signup: { icon: 'flag', tone: 'brand', label: 'Joined' },
+  record: { icon: 'file-text', tone: 'info', label: 'Record' },
+  visit: { icon: 'home', tone: 'ok', label: 'Visit' },
+  medication: { icon: 'droplet', tone: 'brand', label: 'Medicine' },
+  diagnosis: { icon: 'clipboard', tone: 'sun', label: 'Diagnosis' },
+  lab: { icon: 'bar-chart-2', tone: 'info', label: 'Lab' },
+  care_request: { icon: 'message-square', tone: 'neutral', label: 'Care request' },
+  ai_insight: { icon: 'zap', tone: 'sun', label: 'Insight' },
+  family: { icon: 'users', tone: 'ok', label: 'Family' },
+  milestone: { icon: 'award', tone: 'sun', label: 'Milestone' },
+  emergency: { icon: 'alert-triangle', tone: 'brand', label: 'Emergency' },
+  appointment: { icon: 'calendar', tone: 'info', label: 'Appointment' },
 };
+
+/** Filter groups on the Pulse Line page. Each group covers one or more event kinds. */
+export const timelineFilters: { key: string; label: string; kinds: string[] }[] = [
+  { key: 'all', label: 'All', kinds: [] },
+  { key: 'records', label: 'Records & labs', kinds: ['record', 'lab'] },
+  { key: 'visits', label: 'Visits', kinds: ['visit', 'appointment', 'care_request'] },
+  { key: 'meds', label: 'Medicines', kinds: ['medication'] },
+  { key: 'health', label: 'Diagnoses', kinds: ['diagnosis', 'emergency'] },
+  { key: 'insights', label: 'Insights', kinds: ['ai_insight', 'milestone', 'signup', 'family'] },
+];
 
 export const urgency: Record<string, { label: string; tone: Tone }> = {
   emergency: { label: 'Emergency', tone: 'brand' },

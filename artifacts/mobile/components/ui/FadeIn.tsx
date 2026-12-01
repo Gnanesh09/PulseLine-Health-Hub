@@ -1,19 +1,10 @@
 import React from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import { motion } from '@/constants/layout';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
-/** Content slides up and fades in. `index` staggers items in a list. */
-export function FadeIn({ children, index = 0, style }: { children: React.ReactNode; index?: number; style?: StyleProp<ViewStyle> }) {
-  return (
-    <Animated.View
-      entering={FadeInDown.delay(Math.min(index, 10) * motion.enterDelayStep)
-        .duration(420)
-        .springify()
-        .damping(motion.softSpring.damping)}
-      style={style}
-    >
-      {children}
-    </Animated.View>
-  );
+/**
+ * Plain section wrapper. Entrance animations were removed on purpose (the user
+ * asked for no unnecessary motion); `index` is kept so call sites stay simple.
+ */
+export function FadeIn({ children, style }: { children: React.ReactNode; index?: number; style?: StyleProp<ViewStyle> }) {
+  return <View style={style}>{children}</View>;
 }

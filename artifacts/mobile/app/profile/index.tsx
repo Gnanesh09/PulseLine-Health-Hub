@@ -53,7 +53,6 @@ export default function ProfileScreen() {
     <Screen testID="screen-profile" withTabBar={false} header={header} onRefresh={() => profile.refetch()} refreshing={profile.isRefetching}>
       <FadeIn>
         <LinearGradient colors={[c.night, c.night2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, shadow.float]}>
-          <View style={[styles.glow, { backgroundColor: 'rgba(245,59,42,0.35)' }]} />
           <View style={styles.cardTop}>
             <Avatar label={initials(p.name)} size={52} tone="sun" />
             <View style={{ flex: 1 }}>
@@ -132,7 +131,6 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.xl, padding: space.xl, gap: space.lg, overflow: 'hidden' },
-  glow: { position: 'absolute', width: 200, height: 200, borderRadius: 999, top: -80, left: -60 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   qr: { padding: 8, backgroundColor: '#fff', borderRadius: 16 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

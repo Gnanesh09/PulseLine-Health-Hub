@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { useGetSession } from '@workspace/api-client-react';
 import { FloatingTabBar } from '@/components/navigation/FloatingTabBar';
@@ -14,6 +15,8 @@ export default function TabLayout() {
   useEffect(() => {
     const s = session.data;
     if (s && (!s.user || s.user.role !== 'patient')) signOut();
+    // New account: collect the basics first, same as the web app.
+    else if (s?.user && !s.user.onboardingComplete) router.replace('/onboarding');
   }, [session.data, signOut]);
 
   return (

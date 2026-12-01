@@ -1,25 +1,16 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import type { PatientStats } from '@workspace/api-client-react';
 import { AppText, Illustration, PressableScale } from '@/components/ui';
 import { useColors } from '@/hooks/useColors';
 import { radius, shadow, space } from '@/constants/layout';
 
-/** Big red card: the Pulse Line summary with a beating 3D heart. */
+/** Big red card: the Pulse Line summary with a 3D heart. */
 export function HeroCard({ stats, pulseId }: { stats: PatientStats; pulseId: string }) {
   const c = useColors();
-  const beat = useSharedValue(1);
-  useEffect(() => {
-    beat.value = withRepeat(
-      withSequence(withTiming(1.06, { duration: 220 }), withTiming(1, { duration: 260 }), withTiming(1, { duration: 900 })),
-      -1,
-    );
-  }, [beat]);
-  const heart = useAnimatedStyle(() => ({ transform: [{ scale: beat.value }, { rotate: '-8deg' }] }));
 
   const items = [
     { value: stats.records, label: 'Records' },
@@ -30,10 +21,9 @@ export function HeroCard({ stats, pulseId }: { stats: PatientStats; pulseId: str
   return (
     <PressableScale testID="card-hero" onPress={() => router.push('/timeline')} scaleTo={0.985} style={[shadow.brand, { borderRadius: radius.xl }]}>
       <LinearGradient colors={[c.brand, '#ff7a52']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
-        <View style={[styles.glow, { backgroundColor: 'rgba(255,200,61,0.35)' }]} />
-        <Animated.View style={[styles.art, heart]}>
+        <View style={styles.art}>
           <Illustration name="heart" size={150} />
-        </Animated.View>
+        </View>
 
         <View style={styles.idPill}>
           <Feather name="hash" size={11} color="#fff" />
@@ -70,8 +60,7 @@ export function HeroCard({ stats, pulseId }: { stats: PatientStats; pulseId: str
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.xl, padding: space.xl, overflow: 'hidden', minHeight: 200 },
-  glow: { position: 'absolute', width: 220, height: 220, borderRadius: 999, top: -60, right: -60 },
-  art: { position: 'absolute', right: -6, top: 4 },
+  art: { position: 'absolute', right: -6, top: 4, transform: [{ rotate: '-8deg' }] },
   idPill: {
     flexDirection: 'row',
     alignItems: 'center',
