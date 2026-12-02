@@ -1,0 +1,174 @@
+PULSELINE - EVERYTHING THAT HAS BEEN BUILT
+==========================================
+Healthcare record app for the Scaler hackathon.
+Idea: one "Pulse Line" timeline with a patient's whole health history,
+plus AI helpers for records, triage, care requests, doctor briefs and emergencies.
+
+The project has 5 parts:
+  1. Website (Next.js)              - patients, hospitals and admin
+  2. API server (Express)           - data, logins, AI agents, emergencies
+  3. Mobile app (Expo, Expo Go)     - patient app
+  4. Pitch deck (slides)
+  5. Design canvas (component previews)
+
+General rules followed everywhere:
+  - Light theme only, clean and minimal, no emojis
+  - Landing page kept exactly as the original
+  - Starts with no keys and no .env file (AI falls back to simple rules)
+  - Docker: "docker compose up --build" -> http://localhost:3000
+  - Test mode with ready-made demo users (e.g. Ramesh Kumar, Meera)
+
+
+------------------------------------------------------------------
+1. WEBSITE
+------------------------------------------------------------------
+Public
+  - Landing page (unchanged original design)
+  - Sign in, Sign up
+  - Onboarding: first-time setup questions (date of birth, health basics, etc.)
+
+Patient area (/app)
+  - Home: Today's plan (medicines, visits, tests), quick actions,
+    Pulse Line preview, offers, family, stats, recent records,
+    hospital requests. Section order controlled from the admin screen editor.
+  - Nudges / reminders
+  - Pulse Line timeline: every record, visit, symptom and medicine in order
+  - Records: upload photo or PDF, AI reads the text (OCR), summary,
+    findings with normal ranges, edit, add pages, read again, delete
+  - Medicines: add, edit dose/times, turn on/off, delete, daily schedule
+  - Family: add by email or PulseLine ID, relation, view/manage access
+  - Profile: Pulse Card with QR code, copy ID, health details,
+    call emergency contact, test-mode label, edit profile
+  - Ask PulseLine (AI chat): answers from your own records,
+    shows urgency (triage) cards, actions that need your OK
+    (approve / reject), "how PulseLine thought" trace, past chats
+  - Voice: record-and-send voice notes
+  - Live voice call agent (Deepgram): talk in real time, interrupt it,
+    it can find hospitals, book, set reminders (with your OK)
+  - Care: nearby hospitals, call, directions, book a visit,
+    ask a hospital (AI triage + brief for the hospital), past visits,
+    cancel bookings, use my location
+  - Emergency SOS: sends to the 3 nearest open hospitals at once,
+    first to accept wins, voice note with the SOS, live status
+
+Hospital / organization portal (/org)
+  - Organization sign-up (needs admin approval)
+  - Staff management
+  - Scan patient QR -> AI brief of the patient -> ask questions -> close visit
+  - Visits (encounters) list and detail
+  - Care requests inbox
+  - Appointments
+  - Emergency alarm screen (sound alert, accept / decline SOS)
+
+Admin console (/admin)
+  - Dashboard
+  - Approve organizations, manage users
+  - Settings: test mode / live mode
+  - Screen editor: change order and visibility of patient home sections
+  - AI observability: every AI run, steps, tools used, model, timings
+  - AI evals: run test sets against the agents and see scores
+
+
+------------------------------------------------------------------
+2. API SERVER
+------------------------------------------------------------------
+Main areas
+  - Auth: email + password, cookie for web, token for mobile
+  - Patient: profile, home, schedule, medicines, family, timeline, nudges
+  - Records: file upload (stored in the database), OCR, AI summary
+  - Care: hospitals, booking, care requests, visits
+  - Organization: staff, QR scan, patient brief, visits, inbox
+  - Emergency: SOS dispatch, offers to nearest hospitals (120 s each),
+    automatic roll-over, locks so two hospitals can't both accept
+  - Realtime: live updates over WebSocket (screens also refresh on their own)
+  - Admin: approvals, mode, screen layout, AI runs, evals
+  - MCP server: AI tools available to outside AI clients (writes still need approval)
+  - Call engine page: hidden page used by the mobile app for the live call
+
+AI
+  - Agents: record agent, care agent, clinical agents (triage, doctor brief)
+  - Groq models with automatic switching when one hits its limit
+  - Pinecone search over the patient's records (RAG)
+  - Deepgram: speech-to-text, text-to-speech, live voice agent
+  - Safety guardrails; any action that changes data needs the user's OK
+  - Tracing of every AI run; evals
+  - Without keys: works on simple rules, clearly marked
+  - AI tools: get profile, get schedule, get timeline, search records,
+    patient summary, list/add medicines, create reminder, log symptom,
+    find nearby hospitals, find organizations, request appointment,
+    create care request, raise emergency
+
+Background jobs
+  - Job queue for slow AI work (record reading, briefs), checked by polling
+
+Database tables cover
+  - Users and identity, health data, care, emergencies, AI runs, platform settings
+  - Demo data: patients, hospitals network across Pune, desk logins
+
+
+------------------------------------------------------------------
+3. MOBILE APP (Expo, works in Expo Go)
+------------------------------------------------------------------
+Design
+  - Same PulseLine colours, Google Sans font, 3D illustrations,
+    dark floating tab bar, loading skeletons, light theme only
+
+Sign in / start
+  - Welcome, Sign in, Sign up, Onboarding questions
+
+Tabs
+  - Home: greeting, Pulse Line card, Today's plan with week strip,
+    tick off items, delete items, "Add to plan",
+    quick actions (add report, talk to AI, book a visit, medicines),
+    SOS banner, recent activity, offers, family, at a glance,
+    recent records, hospital requests (order set by admin)
+  - Pulse (timeline)
+  - Ask AI: chat, approve/reject actions, triage cards,
+    "how PulseLine thought", past chats button, approvals button with count
+  - Records: list, upload by camera / photo / PDF
+  - Care: SOS banner, upcoming visits, your requests / past visits,
+    nearby hospitals with call, directions, book, use my location
+
+Other screens
+  - Record detail: summary, findings, pages, edit, add pages,
+    read again, delete, remove a page, "text the AI read"
+  - Edit record
+  - Book a slot at a hospital, cancel a booking
+  - Ask a hospital (care request with AI triage and brief, SOS button if urgent)
+  - Medicines list with on/off switch, add / edit / delete medicine
+  - Add to plan
+  - Family: add, remove, relation, access level
+  - Profile: Pulse Card with QR, tap to copy ID, details,
+    call emergency contact, family, test-mode label, sign out
+  - Edit profile: name, phone, date of birth, city, state, pincode,
+    height, weight, language, blood group, gender, conditions,
+    allergies, emergency contact
+  - Nudges
+  - Past conversations
+  - Waiting for your OK (approvals)
+  - Emergency SOS
+  - Live voice call: streams like the website's call agent,
+    answers while you talk, you can interrupt, shows hospital cards
+  - Step-by-step call (backup if the live call can't start on a phone)
+
+
+------------------------------------------------------------------
+4. PITCH DECK
+------------------------------------------------------------------
+  Slides: Cover, Problem, Why now, Users, Product, Voice, SOS,
+          Safety, Risks, Launch
+
+
+------------------------------------------------------------------
+5. PROJECT SETUP AND DOCS
+------------------------------------------------------------------
+  - Dockerfile and docker-compose (runs on port 3000, no keys needed)
+  - README with easy local run, CONTRIBUTING guide, architecture doc
+  - Shared API contract with generated hooks used by both web and mobile
+
+
+------------------------------------------------------------------
+NOT YET TESTED
+------------------------------------------------------------------
+  - The mobile live call on a real phone (tested in the browser preview only).
+    If it fails on a phone, the "Step-by-step call" button still works.
