@@ -186,6 +186,7 @@ async function runCall(label: string, userId: number, utterance: string, sttLang
   check(`${label}: reply in ${expectHindi ? "Hindi" : "English"}`, expectHindi ? DEVANAGARI.test(answer) : !DEVANAGARI.test(answer) && /[a-z]{3}/i.test(answer));
   if (heard && speaking) console.log(`     commit -> first audio ${((speaking.at - heard.at) / 1000).toFixed(2)}s (Groq + tool; mock TTS is instant)`);
 
+  await sleep(8_000); // pace Groq turns
   // Barge-in: ask for something longer, then talk over the reply.
   scribeQueue.push({ text: expectHindi ? "मुझे अपनी अगली दवा के बारे में बताइए" : "Tell me about my next medicine dose", lang: sttLang });
   const firstAudio = await b.waitFor((e) => e.type === "state" && e.state === "speaking", 25_000, done?.at ?? Date.now());
@@ -214,6 +215,8 @@ const recent = (b: FakeBrowser) => JSON.stringify(b.events.slice(-8).map((x) => 
 
 /** Ask one question in an open call; returns the agent's full reply once it has gone quiet. */
 async function ask(b: FakeBrowser, text: string, lang: string): Promise<string> {
+  // Free-tier Groq: each voice turn is ~2.5k tokens of an 8k-a-minute budget, so pace turns.
+  await sleep(8_000);
   const t0 = Date.now();
   scribeQueue.push({ text, lang });
   const heard = await b.waitFor((e) => e.type === "transcript" && e.role === "user" && e.content === text, 10_000, t0);
@@ -243,6 +246,7 @@ async function runSwitchCall() {
   const r3 = await ask(b, "मेरी अगली दवा कब लेनी है?", "hin");
   check("switch: back to Hindi answered in Hindi", DEVANAGARI.test(r3), r3.slice(0, 120));
 
+  await sleep(8_000); // pace Groq turns
   // "रुको" (vowel signs are combining marks) as a partial while the agent talks.
   scribeQueue.push({ text: "Tell me about my medicines and my schedule for today", lang: "eng" });
   const talking = await b.waitFor((e) => e.type === "state" && e.state === "speaking", 30_000, Date.now());
@@ -257,6 +261,7 @@ async function runSwitchCall() {
 
   // A short word that commits with no partial at all still tells the browser to stop playback.
   await sleep(1_000);
+  await sleep(8_000); // pace Groq turns
   scribeQueue.push({ text: "What is my blood pressure medicine called?", lang: "eng" });
   const talking2 = await b.waitFor((e) => e.type === "state" && e.state === "speaking", 30_000, Date.now());
   if (talking2) {
@@ -275,9 +280,9 @@ async function runSwitchCall() {
 try {
   await runSwitchCall();
   // Free-tier Groq allows only so many tokens a minute; let the bucket refill between calls.
-  await sleep(20_000);
+  await sleep(30_000);
   await runCall("Hindi", 2, "मेरी दवाइयाँ कौन कौन सी हैं?", "hin", true);
-  await sleep(10_000);
+  await sleep(30_000);
   await runCall("English", 3, "Which medicines am I taking right now?", "eng", false);
   check("mic audio reached Scribe as 16 kHz base64 PCM", audioChunks > 0 && badChunks === 0, `${audioChunks} chunks`);
 

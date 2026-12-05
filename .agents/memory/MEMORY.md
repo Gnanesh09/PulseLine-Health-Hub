@@ -3,7 +3,7 @@
 - [Next.js on Replit + Docker](nextjs-replit-docker.md) — dev origins for screenshots, build-time rewrites, standalone output paths.
 - [Emergency dispatch](emergency-dispatch.md) — SOS realtime is single-process + polling; per-emergency lock for every transition; audio MIME is sniffed.
 - [Patient home pinned sections](patient-home-layout.md) — top 3 home sections are fixed; UI editor must mirror the shared pinned list.
-- [Live voice call](voice-call-agent.md) — per-utterance language, Hindi barge-in marks, Groq TPM limits, resume() must not be awaited.
+- [Live voice call](voice-call-agent.md) — per-turn language, Flash vs v3 language coverage, Scribe language hint, Groq TPM limits, resume() not awaited.
 - [Mobile app](mobile-app.md) — bearer auth, authed images, WebView live call, web feature parity rule, fonts, CDP screenshots, Expo FormData.
 - [Bolna phone calls](bolna-calls.md) — verified numbers only on trial; never retry an unknown-outcome call on another key; guarded status updates.
 - [Map location picker](location-picker.md) — GPS > home pin > old GPS > city; geocode only via API proxy; react-native-maps only in .native files; headless verify tips.

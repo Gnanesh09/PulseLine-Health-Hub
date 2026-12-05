@@ -22,7 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 const CONDITIONS = ["Diabetes", "Hypertension", "Heart disease", "Kidney disease", "Thyroid", "Asthma", "Arthritis", "High cholesterol"];
 const ALLERGIES = ["Penicillin", "Sulfa drugs", "Aspirin", "Peanuts", "Dust", "Pollen", "Shellfish", "Latex"];
 const BLOOD = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
-const LANGS = ["English", "Hindi", "Tamil", "Telugu", "Bengali", "Marathi", "Kannada", "Malayalam", "Gujarati"];
+const LANGS = ["English", "Hindi", "Bengali", "Telugu", "Marathi", "Tamil", "Urdu", "Gujarati", "Kannada", "Malayalam", "Odia", "Punjabi", "Assamese", "Nepali", "Sindhi", "Konkani", "Maithili", "Dogri", "Bodo", "Sanskrit", "Kashmiri", "Manipuri", "Santali"];
 const TOTAL = 10;
 
 type Form = {

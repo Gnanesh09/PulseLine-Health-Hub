@@ -7,15 +7,16 @@ import { KeyMissingError } from "./groq";
  *
  * - Scribe v2 Realtime (WebSocket) listens on live calls; its VAD commit ends a turn.
  * - Scribe v2 (batch) transcribes recorded voice notes.
- * - Flash v2.5 (multilingual, low latency) speaks, streamed as raw PCM on
- *   calls and as MP3 for voice-note replies. It reads English, Hindi
- *   (Devanagari) and mixed Hinglish sentences with one voice.
+ * - Flash v2.5 (multilingual, low latency) speaks English, Hindi, Hinglish and
+ *   Tamil; Eleven v3 speaks the other Indian languages (see ttsModelFor in
+ *   language.ts). Streamed as raw PCM on calls and as MP3 for voice-note replies.
  */
 /** Overridable only so the mocked-provider check script can stand in for ElevenLabs. */
 const API = (process.env.ELEVENLABS_BASE_URL ?? "https://api.elevenlabs.io").replace(/\/+$/, "");
 export const SCRIBE_REALTIME_MODEL = "scribe_v2_realtime";
 export const SCRIBE_BATCH_MODEL = "scribe_v2";
 export const TTS_MODEL = "eleven_flash_v2_5";
+export type TtsModel = "eleven_flash_v2_5" | "eleven_v3";
 
 /**
  * Voices tried in order. Anika is a multilingual Indian voice (the same one
@@ -53,7 +54,12 @@ export function currentVoiceName(): string {
 }
 
 // ------------------------------------------------------------------ speech-to-text
-export function scribeRealtimeUrl(sampleRate: number): string {
+/**
+ * `languageHint`: Scribe's realtime language detection leans towards Hindi for
+ * languages that sound close to it (Gujarati, Punjabi, Odia...), and writes them
+ * in Devanagari. A hint fixes that and still transcribes English and Hindi as spoken.
+ */
+export function scribeRealtimeUrl(sampleRate: number, languageHint?: string | null): string {
   const q = new URLSearchParams({
     model_id: SCRIBE_REALTIME_MODEL,
     audio_format: `pcm_${sampleRate}`,
@@ -61,6 +67,7 @@ export function scribeRealtimeUrl(sampleRate: number): string {
     // A turn ends after this much silence. Short enough to feel live, long enough not to cut people off mid-thought.
     vad_silence_threshold_secs: "0.7",
     include_language_detection: "true",
+    ...(languageHint ? { language_code: languageHint } : {}),
   });
   return `${API.replace(/^http/, "ws")}/v1/speech-to-text/realtime?${q.toString()}`;
 }
@@ -101,7 +108,7 @@ export function speakable(text: string): string {
  * request (headers received); the caller reads `body` chunk by chunk.
  * A voice this account can't use is skipped for the rest of the process.
  */
-export async function ttsStream(text: string, format: TtsFormat, signal?: AbortSignal): Promise<ReadableStream<Uint8Array>> {
+export async function ttsStream(text: string, format: TtsFormat, signal?: AbortSignal, model: TtsModel = TTS_MODEL): Promise<ReadableStream<Uint8Array>> {
   const key = requireKey();
   const voices = voiceList();
   let last: ElevenLabsError | null = null;
@@ -112,7 +119,7 @@ export async function ttsStream(text: string, format: TtsFormat, signal?: AbortS
       headers: { "xi-api-key": key, "Content-Type": "application/json", Accept: format.startsWith("pcm") ? "application/octet-stream" : "audio/mpeg" },
       body: JSON.stringify({
         text,
-        model_id: TTS_MODEL,
+        model_id: model,
         voice_settings: { stability: 0.5, similarity_boost: 0.75, speed: 1.0 },
       }),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
@@ -130,8 +137,8 @@ export async function ttsStream(text: string, format: TtsFormat, signal?: AbortS
   throw last ?? new ElevenLabsError(500, "ElevenLabs text-to-speech failed");
 }
 
-export async function ttsBuffer(text: string, format: TtsFormat): Promise<Buffer> {
-  const body = await ttsStream(text, format);
+export async function ttsBuffer(text: string, format: TtsFormat, model: TtsModel = TTS_MODEL): Promise<Buffer> {
+  const body = await ttsStream(text, format, undefined, model);
   const chunks: Buffer[] = [];
   for await (const chunk of body as unknown as AsyncIterable<Uint8Array>) chunks.push(Buffer.from(chunk));
   return Buffer.concat(chunks);

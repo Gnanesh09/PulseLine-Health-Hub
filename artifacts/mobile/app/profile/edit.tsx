@@ -14,7 +14,7 @@ import { space } from '@/constants/layout';
 
 const BLOOD = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
 const GENDER = ['female', 'male', 'other'];
-const LANGS = ['English', 'Hindi', 'Marathi', 'Tamil', 'Telugu', 'Kannada', 'Bengali'];
+const LANGS = ['English', 'Hindi', 'Bengali', 'Telugu', 'Marathi', 'Tamil', 'Urdu', 'Gujarati', 'Kannada', 'Malayalam', 'Odia', 'Punjabi', 'Assamese', 'Nepali', 'Sindhi', 'Konkani', 'Maithili', 'Dogri', 'Bodo', 'Sanskrit', 'Kashmiri', 'Manipuri', 'Santali'];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const num = (s: string) => (s.trim() && !Number.isNaN(Number(s)) ? Number(s) : undefined);
 const list = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);

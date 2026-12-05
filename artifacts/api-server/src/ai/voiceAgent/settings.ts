@@ -4,7 +4,7 @@ import { env } from "../../config/env";
 import { loadPatient, patientContextText } from "../../services/patient";
 import { getSettings } from "../../services/settings";
 import { getModelState, type FunctionTool, type ToolChatMessage } from "../groq";
-import { languageFromProfile, type ReplyLanguage } from "../language";
+import { greetingFor, languageFromProfile, voiceLanguage, type ReplyLanguage } from "../language";
 import { resolvePool } from "../groqModels";
 import { TOOLS, type ToolDef } from "../tools";
 
@@ -94,7 +94,7 @@ function systemPrompt(name: string, context: string) {
     "",
     "HOW TO SPEAK",
     "- This is a phone call. Reply in 1 to 3 short spoken sentences. No lists, markdown, emoji, IDs, URLs or long numbers read aloud.",
-    "- Mirror the patient's language on every turn: English, Hindi or Hinglish. A LANGUAGE note before each turn tells you which one they just used.",
+    "- Mirror the patient's language on every turn: English, Hindi, Hinglish or any other Indian language (Bengali, Telugu, Marathi, Tamil, Urdu, Gujarati, Kannada, Malayalam, Odia, Punjabi, Assamese and more). A LANGUAGE note before each turn tells you which one they just used.",
     "- Ask ONE question at a time, then stop and listen.",
     "",
     "HOW TO CARE",
@@ -130,14 +130,6 @@ async function priorHistory(conversationId: number | null): Promise<ToolChatMess
     .map((m) => ({ role: m.role === "user" ? ("user" as const) : ("assistant" as const), content: m.content.slice(0, 1200) }));
 }
 
-function greeting(firstName: string, lang: ReplyLanguage, again: boolean): string {
-  if (lang === "hi" || lang === "hinglish") {
-    return again
-      ? `नमस्ते ${firstName}, PulseLine फिर से। आज किस बारे में बात करनी है?`
-      : `नमस्ते ${firstName}, मैं PulseLine हूँ। आज आप कैसा महसूस कर रहे हैं?`;
-  }
-  return again ? `Hi ${firstName}, PulseLine here again. What would you like to talk about?` : `Hi ${firstName}, this is PulseLine. How are you feeling today?`;
-}
 
 export type CallContext = {
   systemPrompt: string;
@@ -156,11 +148,11 @@ export async function buildCallContext(user: UserRow, opts: { conversationId: nu
     pickGroqVoiceModels(),
   ]);
   const firstName = user.name.split(/\s+/)[0] || user.name;
-  const language = languageFromProfile(profile?.language);
+  const language = voiceLanguage(languageFromProfile(profile?.language));
   return {
     systemPrompt: systemPrompt(user.name, context),
     history,
-    greeting: greeting(firstName, language, history.length > 0),
+    greeting: greetingFor(language, firstName, history.length > 0),
     language,
     models,
   };

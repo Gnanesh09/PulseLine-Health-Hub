@@ -213,6 +213,8 @@ export function buildCareAgent(trace: Trace) {
                 s.toolResults.map((t) => `${t.tool}: ${t.result}`).join("\n") || "(none)"
               }\n\nMessage: ${s.input}`,
             },
+            // Repeated last: a language note buried in the long system prompt is often ignored.
+            ...(s.languageNote ? [{ role: "system" as const, content: `${s.languageNote} The reply and the suggestions must both be in this language.` }] : []),
           ],
           { purpose: "respond", maxTokens: 600, temperature: 0.3 },
         ),

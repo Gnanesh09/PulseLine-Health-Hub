@@ -12,3 +12,8 @@ description: Provider behaviour and safety decisions for call mode that the code
   **Why:** review found "benefits" matched "fits" and "I have no chest pain" would auto-dispatch.
 - In the call-engine page, never await AudioContext.resume() unguarded: without a user tap it never resolves (WebView/headless). Race it with a short timeout.
 - The ElevenLabs Replit integration is one key per workspace, added by a workspace admin on the Integrations page.
+- ElevenLabs model coverage (verified Dec 2026): Flash v2.5 speaks only English, Hindi and Tamil among Indian languages (Telugu came out as gibberish); Eleven v3 speaks the rest (~0.75 s to first byte, slower than Flash). The workspace key is free tier: library voices return 402, so the call falls back to Sarah.
+- Scribe realtime auto-detection hears Gujarati, Punjabi, Odia and Urdu as Hindi and writes Devanagari. Sending the profile language as `language_code` fixes it and still transcribes English/Hindi as spoken.
+  **How to apply:** keep the hint off for English/Hindi profiles; test new languages with eleven_v3-generated speech (Flash can't produce them).
+- LLMs can't write Santali (Ol Chiki) or Manipuri reliably; chat answers those in Hindi/Bengali with a one-line notice instead of garbled script.
+- Groq free tier is ~8k tokens/min per model and a voice turn is ~2.5k, so the full multi-language live check and the mocked call check can't run back to back; wait a minute between them.

@@ -28,7 +28,7 @@ import { radius, space } from '@/constants/layout';
 const CONDITIONS = ['Diabetes', 'Hypertension', 'Heart disease', 'Kidney disease', 'Thyroid', 'Asthma', 'Arthritis', 'High cholesterol'];
 const ALLERGIES = ['Penicillin', 'Sulfa drugs', 'Aspirin', 'Peanuts', 'Dust', 'Pollen', 'Shellfish', 'Latex'];
 const BLOOD = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
-const LANGS = ['English', 'Hindi', 'Tamil', 'Telugu', 'Bengali', 'Marathi', 'Kannada', 'Malayalam', 'Gujarati'];
+const LANGS = ['English', 'Hindi', 'Bengali', 'Telugu', 'Marathi', 'Tamil', 'Urdu', 'Gujarati', 'Kannada', 'Malayalam', 'Odia', 'Punjabi', 'Assamese', 'Nepali', 'Sindhi', 'Konkani', 'Maithili', 'Dogri', 'Bodo', 'Sanskrit', 'Kashmiri', 'Manipuri', 'Santali'];
 const GENDERS = ['Female', 'Male', 'Other', 'Prefer not to say'];
 const TOTAL = 10;
 

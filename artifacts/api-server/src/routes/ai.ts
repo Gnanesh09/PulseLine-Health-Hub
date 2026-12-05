@@ -27,7 +27,7 @@ import { KeyMissingError } from "../ai/groq";
 import { TOOLS } from "../ai/tools";
 import { Trace } from "../ai/tracer";
 import { speak, transcribe } from "../ai/voice";
-import { detectLanguage, languageFromProfile, languageName, replyLanguageInstruction } from "../ai/language";
+import { detectLanguage, languageFromProfile, languageName, replyLanguageInstruction, type ReplyLanguage } from "../ai/language";
 import { enqueue } from "../worker/queue";
 import { iso } from "../lib/http";
 
@@ -89,6 +89,7 @@ async function runTurn(user: UserRow, input: TurnInput) {
   await db.insert(messagesTable).values({ conversationId: conv.id, role: "user", content: input.message, meta: input.voice ? { voice: true } : {} });
 
   let reply = "";
+  let lang: ReplyLanguage = "en";
   let suggestions: string[] = [];
   let triageResult = null as Awaited<ReturnType<typeof runCareAgent>>["triage"];
   let intent: string | null = null;
@@ -105,14 +106,14 @@ async function runTurn(user: UserRow, input: TurnInput) {
     if (!enc) throw notFound("Visit not found");
     trace = new Trace("doctor_assistant", input.voice ? "voice" : "chat", user.id, input.message);
     const ctx = await patientContextText(enc.patientId);
-    const lang = detectLanguage(input.message, { sttCode: input.sttLanguage });
+    lang = detectLanguage(input.message, { sttCode: input.sttLanguage });
     const out = await runDoctorAgent(trace, {
       question: input.message,
       patientId: enc.patientId,
       patientContext: ctx,
       brief: enc.brief ? JSON.stringify(enc.brief) : "",
       voice: input.voice,
-      languageNote: replyLanguageInstruction(lang),
+      languageNote: replyLanguageInstruction(lang, { voice: input.voice }),
     });
     reply = out.answer;
     suggestions = out.suggestions;
@@ -123,7 +124,7 @@ async function runTurn(user: UserRow, input: TurnInput) {
     trace = new Trace("care_agent", input.voice ? "voice" : "chat", user.id, input.message);
     const [ctx, { profile }] = await Promise.all([patientContextText(user.id), loadPatient(user.id)]);
     // Per-turn language: the words themselves first, then what speech-to-text heard, then the profile language.
-    const lang = detectLanguage(input.message, { sttCode: input.sttLanguage, fallback: languageFromProfile(profile?.language) });
+    lang = detectLanguage(input.message, { sttCode: input.sttLanguage, fallback: languageFromProfile(profile?.language) });
     trace.note("language", "Detect reply language", "ok", languageName(lang));
     const out = await runCareAgent(trace, {
       message: input.message,
@@ -132,7 +133,7 @@ async function runTurn(user: UserRow, input: TurnInput) {
       history,
       useGuardrails: settings.triageGuardrails,
       voice: input.voice,
-      languageNote: replyLanguageInstruction(lang),
+      languageNote: replyLanguageInstruction(lang, { voice: input.voice }),
     });
     reply = out.reply;
     suggestions = out.suggestions;
@@ -162,7 +163,7 @@ async function runTurn(user: UserRow, input: TurnInput) {
   let audioMime: string | null = null;
   if (input.voice) {
     try {
-      const audio = await speak(reply);
+      const audio = await speak(reply, lang);
       audioBase64 = audio.audioBase64;
       audioMime = audio.mime;
     } catch (err) {

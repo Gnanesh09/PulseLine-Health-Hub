@@ -11,7 +11,8 @@
     "check:calls": "node ./scripts/run-check.mjs scripts/check-bolna-calls.ts",
     "check:voice": "ELEVENLABS_API_KEY=mock ELEVENLABS_BASE_URL=http://127.0.0.1:18765 node ./scripts/run-check.mjs scripts/check-voice-call.ts",
     "check:voice:live": "node ./scripts/run-check.mjs scripts/check-voice-live.ts",
-    "check:dedupe": "node ./scripts/run-check.mjs scripts/check-dedupe.ts"
+    "check:dedupe": "node ./scripts/run-check.mjs scripts/check-dedupe.ts",
+    "check:language": "node ./scripts/run-check.mjs scripts/check-language.ts"
   },
   "dependencies": {
     "@langchain/core": "^1.5.1",

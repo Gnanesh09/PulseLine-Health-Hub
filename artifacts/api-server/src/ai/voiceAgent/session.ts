@@ -14,10 +14,10 @@ import { logger } from "../../lib/logger";
 import { createPendingAction, decideAgentAction } from "../../services/agentActions";
 import { toAction } from "../../services/serializers";
 import { getSettings } from "../../services/settings";
-import { ElevenLabsError, SCRIBE_REALTIME_MODEL, TTS_MODEL, currentVoiceName, scribeRealtimeUrl, speakable, ttsStream } from "../elevenlabs";
+import { ElevenLabsError, SCRIBE_REALTIME_MODEL, currentVoiceName, scribeRealtimeUrl, speakable, ttsStream } from "../elevenlabs";
 import { chatWithTools, GroqAbortedError, type FunctionTool, type ToolCall, type ToolChatMessage } from "../groq";
 import { isClearCurrentEmergency, ruleTriage } from "../guardrails";
-import { detectLanguage, languageName, replyLanguageInstruction, type ReplyLanguage } from "../language";
+import { detectLanguage, languageName, replyLanguageInstruction, sorryFor, sttHint, ttsModelFor, voiceLanguage, type ReplyLanguage } from "../language";
 import { executeTool, getTool } from "../tools";
 import { Trace } from "../tracer";
 import { buildCallContext, functionTools, INPUT_SAMPLE_RATE, type CallContext } from "./settings";
@@ -97,11 +97,6 @@ const TOOL_LABELS: Record<string, string> = {
   decline_action: "Cancelling",
 };
 
-const SORRY: Record<ReplyLanguage, string> = {
-  en: "Sorry, I missed that. Could you say it again?",
-  hi: "माफ़ कीजिए, मैं समझ नहीं पाई। क्या आप फिर से बता सकते हैं?",
-  hinglish: "Sorry, मैं समझ नहीं पाई। Please फिर से बताइए?",
-};
 
 const active = new Map<number, CallSession>();
 
@@ -309,7 +304,7 @@ export class CallSession {
       "connect",
       "Connected to ElevenLabs Scribe",
       "ok",
-      `${connectMs}ms · listen ${SCRIBE_REALTIME_MODEL} · think ${this.thinkModel} · speak ${TTS_MODEL} (${currentVoiceName()}) · starts in ${languageName(this.language)}`,
+      `${connectMs}ms · listen ${SCRIBE_REALTIME_MODEL} · think ${this.thinkModel} · speak ${ttsModelFor(voiceLanguage(this.language))} (${currentVoiceName()}) · starts in ${languageName(this.language)}`,
     );
     if (!this.conversationId) {
       const [c] = await db
@@ -365,7 +360,7 @@ export class CallSession {
   /** Open a Scribe realtime session; resolves once it has started. */
   private connectScribe(): Promise<void> {
     return new Promise((resolve, reject) => {
-      const ws = new WebSocket(scribeRealtimeUrl(INPUT_SAMPLE_RATE), { headers: { "xi-api-key": env.elevenlabsApiKey ?? "" } });
+      const ws = new WebSocket(scribeRealtimeUrl(INPUT_SAMPLE_RATE, sttHint(this.ctx?.language ?? "en")), { headers: { "xi-api-key": env.elevenlabsApiKey ?? "" } });
       this.stt = ws;
       this.sttReady = false;
       let started = false;
@@ -561,7 +556,7 @@ export class CallSession {
         if (reply.abort.signal.aborted) return;
         const out = await chatWithTools(
           this.trace,
-          [{ role: "system", content: this.ctx!.systemPrompt }, ...this.history, ...produced, { role: "system", content: replyLanguageInstruction(this.language) }],
+          [{ role: "system", content: this.ctx!.systemPrompt }, ...this.history, ...produced, { role: "system", content: replyLanguageInstruction(this.language, { voice: true }) }],
           this.tools,
           { purpose: "voice_turn", models: this.ctx!.models, signal: reply.abort.signal, waitOnRateLimitMs: 8_000 },
         );
@@ -579,13 +574,13 @@ export class CallSession {
           continue;
         }
 
-        const final = out.content || SORRY[this.language];
+        const final = out.content || sorryFor(this.language);
         produced.push({ role: "assistant", content: final });
         await this.say(final, reply);
         return;
       }
       // Too many tool rounds: say so instead of looping.
-      const stop = SORRY[this.language];
+      const stop = sorryFor(this.language);
       produced.push({ role: "assistant", content: stop });
       await this.say(stop, reply);
     } catch (err) {
@@ -613,7 +608,7 @@ export class CallSession {
 
     let carry: Buffer | null = null;
     try {
-      const body = await ttsStream(clean, "pcm_24000", reply.abort.signal);
+      const body = await ttsStream(clean, "pcm_24000", reply.abort.signal, ttsModelFor(voiceLanguage(this.language)));
       for await (const chunk of body as unknown as AsyncIterable<Uint8Array>) {
         if (reply.abort.signal.aborted || this.closed) break;
         let buf = Buffer.from(chunk);
