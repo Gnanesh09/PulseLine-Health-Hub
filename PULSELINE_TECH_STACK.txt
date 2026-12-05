@@ -1,0 +1,238 @@
+PULSELINE - TECH STACK, ARCHITECTURE AND DESIGN FLOW
+====================================================
+
+Sections
+  A. Backend tech stack
+  B. Frontend (website) tech stack
+  C. Mobile tech stack
+  D. Shared / tooling / DevOps
+  E. Architecture
+  F. Design flow (how requests and features move through the system)
+  G. Visual design system (UI)
+
+
+==================================================================
+A. BACKEND TECH STACK  (artifacts/api-server)
+==================================================================
+Runtime and server
+  - Node.js 24, TypeScript 5.9
+  - Express 5 (REST API under /api)
+  - esbuild (bundles the server for production)
+  - pino + pino-http (structured logging)
+  - cors, cookie-parser
+  - ws (WebSocket server for realtime updates and the live voice call)
+  - multer (file uploads)
+
+Database
+  - PostgreSQL (Supabase-compatible through DATABASE_URL)
+  - Drizzle ORM + drizzle-kit (schema and migrations)
+  - drizzle-zod (database schema -> validation schemas)
+  - Files (record pages, voice notes) stored as bytea in Postgres
+
+Auth and security
+  - bcryptjs (password hashing)
+  - jsonwebtoken (JWT session: cookie "pl_session" for web, Bearer token for mobile)
+  - Zod (request/response validation, generated from the API contract)
+  - Test mode / production mode guard on every request
+
+AI
+  - LangGraph + LangChain core (agent graphs)
+  - Groq (LLMs: gpt-oss models for text, qwen vision model for reading images)
+      * live model list read from Groq, automatic switch to the next model on a rate limit
+  - Pinecone (vector search over patient records, integrated embedding
+    model llama-text-embed-v2, one namespace per patient)
+      * keyword search fallback when no Pinecone key
+  - Deepgram
+      * Speech-to-text: nova-3 (multilingual)
+      * Text-to-speech: aura-2-thalia-en
+      * Live Voice Agent: flux-general-multi listening, Groq thinking,
+        Deepgram managed model as last fallback
+  - unpdf (text extraction from PDFs)
+  - Model Context Protocol (MCP) endpoint exposing the AI tools
+  - Own guardrails, tracer (ai_runs, llm_calls) and eval system
+
+Background work
+  - Postgres job queue (agent_tasks table, FOR UPDATE SKIP LOCKED, retries)
+  - Jobs: record analysis, visit summary, eval runs, LLM-judge runs
+
+
+==================================================================
+B. FRONTEND (WEBSITE) TECH STACK  (artifacts/web)
+==================================================================
+  - Next.js 16 (App Router), React 19, TypeScript
+  - Tailwind CSS 4 (+ typography plugin, tw-animate-css)
+  - shadcn/ui on Radix UI primitives (dialogs, menus, tabs, toasts, etc.)
+  - TanStack React Query 5 + generated hooks (from the API contract)
+  - react-hook-form + Zod (forms and validation)
+  - lucide-react, react-icons (icons)
+  - framer-motion, GSAP (landing page animations)
+  - recharts (admin AI charts)
+  - qrcode.react (Pulse Card QR), @yudiel/react-qr-scanner (hospital QR scan)
+  - date-fns, sonner (toasts), vaul (drawers), cmdk, embla-carousel
+  - Fonts via next/font: Rubik (app UI), Domine and others (landing page)
+  - Browser APIs: MediaRecorder / getUserMedia (voice), Web Audio
+    (live call playback), WebSocket (live call + realtime), Geolocation
+
+
+==================================================================
+C. MOBILE TECH STACK  (artifacts/mobile)
+==================================================================
+  - Expo SDK 58 (runs in Expo Go), React Native 0.88, React 19
+  - expo-router 58 (file-based navigation, tabs, modals)
+  - TypeScript, React Compiler (babel plugin)
+  - TanStack React Query 5 + the same generated hooks as the website
+  - Auth: Bearer token kept in AsyncStorage
+  - UI / motion
+      * react-native-reanimated 4, react-native-gesture-handler,
+        react-native-screens, react-native-safe-area-context
+      * expo-linear-gradient, expo-blur, expo-image, react-native-svg
+      * react-native-keyboard-controller (keyboard-aware forms)
+      * @expo/vector-icons (Feather), expo-haptics
+      * Google Sans font (@expo-google-fonts/google-sans)
+  - Features
+      * expo-image-picker (camera / gallery for records)
+      * expo-file-system (upload bytes for photos and voice notes)
+      * expo-audio (record-and-send voice, step-by-step call)
+      * react-native-webview (hidden engine page for the live voice call)
+      * expo-location (nearby hospitals)
+      * expo-clipboard (copy PulseLine ID)
+      * react-native-qrcode-svg (Pulse Card QR)
+      * expo-linking (phone calls, directions), expo-web-browser
+  - react-native-web (web preview of the app)
+
+
+==================================================================
+D. SHARED / TOOLING / DEVOPS
+==================================================================
+  - pnpm monorepo (workspaces)
+  - API contract: OpenAPI 3 (lib/api-spec/openapi.yaml)
+  - Orval codegen -> React Query hooks (lib/api-client-react)
+                  -> Zod schemas (lib/api-zod)
+  - Shared DB package (lib/db) with Drizzle schema
+  - Docker + docker compose (one command, port 3000, works with no keys)
+  - Pitch deck: React + Vite + Tailwind slides
+  - Replit workspace for development and hosting
+
+
+==================================================================
+E. ARCHITECTURE
+==================================================================
+
+   Website (Next.js)          Mobile app (Expo)          AI clients (MCP)
+   /, /app, /org, /admin      patient app                 external tools
+          |                         |                           |
+          |  /api/* (cookie)        |  /api/* (Bearer token)    |
+          +-------------+-----------+---------------------------+
+                        v
+              Express API server
+              |-- Session check (JWT) + test/production mode guard
+              |-- Routes: auth, patient, records, ai, org, emergency,
+              |           admin, system, mcp, call engine page
+              |-- Realtime hub: WebSocket /api/realtime (+ polling backup)
+              |-- AI layer
+              |     |-- Guardrails (red-flag rules run first)
+              |     |-- LangGraph agents: record, care, clinical (triage, brief)
+              |     |-- Groq model pool with fallback
+              |     |-- RAG: Pinecone or keyword search
+              |     |-- Deepgram: speech-to-text, text-to-speech, Voice Agent
+              |     |-- Tools (read tools run directly, write tools need approval)
+              |     '-- Tracer + evals
+              |-- Worker: Postgres job queue
+              v
+         PostgreSQL (Drizzle)
+           users, organizations, staff, profiles, family,
+           records + file bytes, timeline, medicines, schedule, nudges,
+           care requests, appointments, encounters, emergencies + offers,
+           conversations, agent actions, ai_runs, llm_calls, evals,
+           system settings, ui_configs
+
+Key decisions
+  - Auth lives inside the API (bcrypt + JWT), no outside auth service,
+    so it runs in Docker with no accounts.
+  - Mode (test / production) is stored in the database, read on every request.
+    Test mode uses demo personas; production needs sign-in.
+  - Files are stored in Postgres, so one database backup holds everything.
+  - Slow AI work = POST + job queue + polling (no extra infrastructure).
+  - Without AI keys everything still works on rules, clearly marked "degraded".
+  - Human in the loop: the AI only proposes write actions; the user approves.
+  - Server-driven UI: the admin sets section order for the patient home,
+    both web and mobile read it from /api/ui/config.
+  - Emergency changes take a per-emergency database lock; notifications
+    go out after commit.
+  - One API contract (OpenAPI) generates the client code for web and mobile,
+    so both apps always match the server.
+
+
+==================================================================
+F. DESIGN FLOW
+==================================================================
+
+1. Sign up and onboarding
+   Sign up -> API creates user + session -> onboarding questions
+   (date of birth, health basics, emergency contact) -> patient home.
+
+2. Record upload
+   Patient uploads photo/PDF -> stored in Postgres -> job queued
+   -> worker reads text (unpdf for PDFs, Groq vision for images)
+   -> record agent extracts findings + summary -> indexed in Pinecone
+   -> added to the Pulse Line timeline -> app polls and shows the result.
+
+3. AI chat (Ask PulseLine)
+   Message -> guardrails check red flags -> LangGraph agent
+   -> searches the patient's records (RAG) and calls read tools
+   -> answers with triage card if needed
+   -> write actions (reminder, booking, medicine, SOS) saved as
+      "waiting for your OK" -> user approves -> API runs the action.
+   Every step is traced and visible in "How PulseLine thought" and admin AI.
+
+4. Live voice call
+   Web: browser mic -> WebSocket -> API -> Deepgram Voice Agent.
+   Mobile: hidden WebView engine page does the same and talks to the
+   app screen by messages.
+   Voice Agent listens, thinks with Groq (fallback chain), speaks back,
+   user can interrupt. Tool results (hospital cards, bookings) appear
+   on screen. Write actions need a spoken yes. Fallback on mobile:
+   step-by-step call (record -> send -> reply).
+
+5. Care request (ask a hospital)
+   Patient describes the problem -> rule triage + AI triage
+   (AI can raise urgency, never lower it) -> AI brief for the hospital
+   -> request lands in the hospital's care inbox -> hospital replies
+   -> patient sees the status. If urgent, the app offers SOS.
+
+6. Emergency SOS
+   Patient presses SOS (optional voice note) -> API finds the 3 nearest
+   open hospitals -> offers sent at once (120 s each) -> hospital alarm
+   rings in the portal -> first to accept wins (database lock)
+   -> others are cancelled -> expired offers roll to the next hospital
+   -> patient sees live status over WebSocket + polling.
+
+7. Hospital visit
+   Hospital staff scans the patient's Pulse Card QR -> AI brief of the
+   patient's history -> staff asks follow-up questions -> close visit
+   -> visit summary job -> added to the patient's timeline.
+
+8. Admin
+   Approves organizations -> sets test/production mode -> edits the
+   patient home layout -> watches every AI run (steps, model, cost,
+   time) -> runs evals (triage safety, extraction, grounding).
+
+
+==================================================================
+G. VISUAL DESIGN SYSTEM (UI)
+==================================================================
+  - Light theme only, minimal, no emojis
+  - Same palette on web and mobile:
+      brand red   #f53b2a      sun yellow  #ffc83d
+      canvas      #faf7f5      surface     #ffffff
+      ink (text)  #231f24      night (dark cards / tab bar)
+      status: green ok, amber warn, blue info
+  - Fonts: Rubik (website app area), Google Sans (mobile),
+    landing page keeps its original fonts
+  - Rounded cards, soft shadows, pill chips, pastel tiles behind
+    3D illustrations
+  - Mobile: dark floating tab bar with a red centre mic button,
+    bottom-sheet modals for all add/edit forms, skeleton loaders,
+    haptic feedback
+  - Server-driven home layout (admin decides section order)
+  - Accessibility: test IDs on interactive elements, large touch targets

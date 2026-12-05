@@ -64,3 +64,17 @@ mtime_ms = 1796192945518
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:a48a476c-5451-46d8-a45e-001b7988bb1a/8937b95b-d07b-4c53-b3d3-b09b9015177a/295ca475-c3ac-455b-9131-72aed0b64002"
 storage_version_token = "1796192953590472"
 content_type = "text/plain"
+
+[[outputs]]
+id = "egLq1D3F_zYD3g4Na-AjU"
+uri = "file://PULSELINE_TECH_STACK.txt"
+type = "text"
+title = "PulseLine tech stack, architecture and design flow"
+description = "Backend, website and mobile tech stacks, architecture diagram, feature flows and visual design system."
+logical_id = "8b492f12-bf45-429a-a0e8-2107aaf1a06a"
+content_hash = "sha256:17a09809606221f09d7012c54d105eb16a9b7ec7e6de9e854e81ea69dc81ea3c"
+size = 11254
+mtime_ms = 1796456428013
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:a48a476c-5451-46d8-a45e-001b7988bb1a/8b492f12-bf45-429a-a0e8-2107aaf1a06a/3242ef8a-a65e-4ff7-b8ef-de826829a763"
+storage_version_token = "1796456440554356"
+content_type = "text/plain"
