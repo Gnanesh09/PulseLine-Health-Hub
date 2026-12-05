@@ -78,3 +78,31 @@ mtime_ms = 1796456428013
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:a48a476c-5451-46d8-a45e-001b7988bb1a/8b492f12-bf45-429a-a0e8-2107aaf1a06a/3242ef8a-a65e-4ff7-b8ef-de826829a763"
 storage_version_token = "1796456440554356"
 content_type = "text/plain"
+
+[[outputs]]
+id = "N5oRPk30yRCiFdxWTkUQX"
+uri = "file://exports/agentic-ai-flowchart.png"
+type = "image"
+title = "Agentic AI flowchart"
+description = "Simple flowchart of how an AI agent works: goal, understand, plan, act, observe, loop until done."
+logical_id = "896da285-24cf-4195-9113-8ffac3e97016"
+content_hash = "sha256:af71c5aba18ec659b238a5de24edfdc976184a6e12d02d9e657acf82209260b9"
+size = 251180
+mtime_ms = 1796500077800
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:a48a476c-5451-46d8-a45e-001b7988bb1a/896da285-24cf-4195-9113-8ffac3e97016/541c794b-3dc5-4447-972b-b8ee29f286c6"
+storage_version_token = "1796500087305229"
+content_type = "image/png"
+
+[[outputs]]
+id = "D1EfmBRb8de39PnqsMSC0"
+uri = "file://exports/agentic-ai-flowchart.html"
+type = "html"
+title = "Agentic AI flowchart (web page)"
+description = "Same flowchart as a sharp, zoomable web page."
+logical_id = "05d9975c-fd28-4995-afef-ea920a08f898"
+content_hash = "sha256:de409da573626508590ba6def3168db5e7d72593b2ba2abbaced84f5d90cc31f"
+size = 6081
+mtime_ms = 1796500047977
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:a48a476c-5451-46d8-a45e-001b7988bb1a/05d9975c-fd28-4995-afef-ea920a08f898/fc2745bb-ba66-47e7-8c5f-af35d4dcec8d"
+storage_version_token = "1796500088587265"
+content_type = "text/html"

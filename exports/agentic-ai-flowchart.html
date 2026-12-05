@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>How Agentic AI Works</title>
+<style>
+  body { margin: 0; background: #f7f8fa; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2937; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { font-size: 28px; margin: 0 0 6px; }
+  .sub { color: #6b7280; margin: 0 0 24px; font-size: 15px; }
+  svg { width: 100%; height: auto; background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px 18px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: #4b5563; font-size: 14px; line-height: 1.5; }
+  @media (max-width: 640px) { .cards { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>How Agentic AI Works</h1>
+  <p class="sub">An agent is given a goal and keeps looping through think, act and check until the goal is done. Example used below: booking a doctor.</p>
+
+  <svg viewBox="0 0 960 830" role="img" aria-label="Agentic AI flowchart">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#6b7280" />
+      </marker>
+    </defs>
+    <style>
+      .box { fill: #fff; stroke-width: 2; }
+      .t { font: 600 16px system-ui, sans-serif; fill: #111827; text-anchor: middle; }
+      .e { font: 13px system-ui, sans-serif; fill: #6b7280; text-anchor: middle; }
+      .side { fill: #f9fafb; stroke: #9ca3af; stroke-width: 1.5; stroke-dasharray: 5 4; }
+      .st { font: 600 14px system-ui, sans-serif; fill: #374151; text-anchor: middle; }
+      .line { stroke: #6b7280; stroke-width: 2; fill: none; }
+      .dash { stroke: #9ca3af; stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+      .lbl { font: 600 13px system-ui, sans-serif; fill: #4b5563; }
+    </style>
+
+    <!-- Main flow -->
+    <rect class="box" x="330" y="30" width="300" height="76" rx="12" stroke="#2563eb" />
+    <text class="t" x="480" y="62">1. Goal</text>
+    <text class="e" x="480" y="86">"Book me a doctor for my fever"</text>
+
+    <rect class="box" x="330" y="140" width="300" height="76" rx="12" stroke="#0891b2" />
+    <text class="t" x="480" y="172">2. Understand</text>
+    <text class="e" x="480" y="196">Reads the request, memory, records</text>
+
+    <rect class="box" x="330" y="250" width="300" height="76" rx="12" stroke="#7c3aed" />
+    <text class="t" x="480" y="282">3. Think and plan</text>
+    <text class="e" x="480" y="306">Find hospital, check slots, book</text>
+
+    <rect class="box" x="330" y="360" width="300" height="76" rx="12" stroke="#ea580c" />
+    <text class="t" x="480" y="392">4. Act</text>
+    <text class="e" x="480" y="416">Uses a tool, e.g. search hospitals</text>
+
+    <rect class="box" x="330" y="470" width="300" height="76" rx="12" stroke="#ca8a04" />
+    <text class="t" x="480" y="502">5. Observe</text>
+    <text class="e" x="480" y="526">Checks the result: 3 hospitals found</text>
+
+    <polygon class="box" points="480,570 610,625 480,680 350,625" stroke="#4b5563" />
+    <text class="t" x="480" y="630">Goal done?</text>
+
+    <rect class="box" x="330" y="730" width="300" height="76" rx="12" stroke="#16a34a" />
+    <text class="t" x="480" y="762">6. Deliver and remember</text>
+    <text class="e" x="480" y="786">"Booked at City Clinic, 10:30 am"</text>
+
+    <!-- Main arrows -->
+    <line class="line" x1="480" y1="106" x2="480" y2="138" marker-end="url(#arrow)" />
+    <line class="line" x1="480" y1="216" x2="480" y2="248" marker-end="url(#arrow)" />
+    <line class="line" x1="480" y1="326" x2="480" y2="358" marker-end="url(#arrow)" />
+    <line class="line" x1="480" y1="436" x2="480" y2="468" marker-end="url(#arrow)" />
+    <line class="line" x1="480" y1="546" x2="480" y2="568" marker-end="url(#arrow)" />
+    <line class="line" x1="480" y1="680" x2="480" y2="728" marker-end="url(#arrow)" />
+    <text class="lbl" x="492" y="710">Yes</text>
+
+    <!-- Loop back -->
+    <path class="line" d="M350,625 L240,625 L240,288 L328,288" marker-end="url(#arrow)" />
+    <text class="lbl" x="232" y="470" text-anchor="end">No:</text>
+    <text class="lbl" x="232" y="488" text-anchor="end">next step</text>
+    <text class="lbl" x="232" y="506" text-anchor="end">or retry</text>
+
+    <!-- Helpers on the right -->
+    <rect class="side" x="700" y="140" width="220" height="76" rx="10" />
+    <text class="st" x="810" y="172">Memory</text>
+    <text class="e" x="810" y="196">Past chats, health history</text>
+    <line class="dash" x1="700" y1="178" x2="632" y2="178" />
+
+    <rect class="side" x="700" y="336" width="220" height="56" rx="10" />
+    <text class="st" x="810" y="360">Tools</text>
+    <text class="e" x="810" y="380">Search, calendar, APIs</text>
+    <line class="dash" x1="700" y1="372" x2="632" y2="372" />
+
+    <rect class="side" x="700" y="404" width="220" height="56" rx="10" />
+    <text class="st" x="810" y="428">Human approval</text>
+    <text class="e" x="810" y="448">Asks before risky actions</text>
+    <line class="dash" x1="700" y1="424" x2="632" y2="424" />
+
+    <rect class="side" x="700" y="740" width="220" height="56" rx="10" />
+    <text class="st" x="810" y="764">Memory updated</text>
+    <text class="e" x="810" y="784">Learns for next time</text>
+    <line class="dash" x1="700" y1="768" x2="632" y2="768" />
+  </svg>
+
+  <div class="cards">
+    <div class="card">
+      <h3>Normal chatbot</h3>
+      <p>Question in, answer out. One step. It tells you how to book a doctor, but you do the booking.</p>
+    </div>
+    <div class="card">
+      <h3>Agentic AI</h3>
+      <p>Goal in, result out. It plans steps, uses tools, checks each result and repeats until the job is done, asking you before anything risky.</p>
+    </div>
+  </div>
+</div>
+</body>
+</html>
