@@ -106,3 +106,31 @@ mtime_ms = 1796500047977
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:a48a476c-5451-46d8-a45e-001b7988bb1a/05d9975c-fd28-4995-afef-ea920a08f898/fc2745bb-ba66-47e7-8c5f-af35d4dcec8d"
 storage_version_token = "1796500088587265"
 content_type = "text/html"
+
+[[outputs]]
+id = "K6JFsBeLmUlxZizC3Zd3H"
+uri = "file://exports/pulseline-agents-flowchart.png"
+type = "image"
+title = "PulseLine AI agents flowchart"
+description = "The 12 AI agents in PulseLine, grouped into 4 teams, and what they share."
+logical_id = "b4d69503-5862-4f6b-88b4-f71f322fc691"
+content_hash = "sha256:df7924067766601a2cd9582a8b501a9be6ed8a0988ae03011adc9e36610a2065"
+size = 296358
+mtime_ms = 1796500263930
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:a48a476c-5451-46d8-a45e-001b7988bb1a/b4d69503-5862-4f6b-88b4-f71f322fc691/b9a1ba16-1bc6-430a-89ab-e0b0d09f9d45"
+storage_version_token = "1796500278054517"
+content_type = "image/png"
+
+[[outputs]]
+id = "S1mkVuAdz6I_LBW6E5AH4"
+uri = "file://exports/pulseline-agents-flowchart.html"
+type = "html"
+title = "PulseLine AI agents (web page)"
+description = "Same chart as a sharp, zoomable web page."
+logical_id = "223ecfa3-9a2b-47f8-9546-71e21189c2ad"
+content_hash = "sha256:1bab0feb2a584b56559a882487026bcee439dfc2a1d8b548039997238b14598f"
+size = 8421
+mtime_ms = 1796500258600
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:a48a476c-5451-46d8-a45e-001b7988bb1a/223ecfa3-9a2b-47f8-9546-71e21189c2ad/618413bc-c8a0-41e9-99ab-3956ae2ab439"
+storage_version_token = "1796500279266092"
+content_type = "text/html"

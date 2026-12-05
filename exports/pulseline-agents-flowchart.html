@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PulseLine AI Agents</title>
+<style>
+  body { margin: 0; background: #f7f8fa; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2937; }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { font-size: 28px; margin: 0 0 6px; }
+  .sub { color: #6b7280; margin: 0 0 24px; font-size: 15px; }
+  .sub b { color: #111827; }
+  svg { width: 100%; height: auto; background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>PulseLine AI Agents</h1>
+  <p class="sub"><b>12 agents</b> in 4 teams. Each one does one job, and all of them share the same safety rules, AI models, memory and approval step.</p>
+  <svg viewBox="0 0 1100 770" role="img" aria-label="PulseLine AI agents">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#6b7280" />
+      </marker>
+    </defs>
+    <style>
+      .user { fill: #fff; stroke-width: 2; }
+      .ut { font: 600 16px system-ui, sans-serif; fill: #111827; text-anchor: middle; }
+      .gh { font: 700 15px system-ui, sans-serif; text-anchor: middle; }
+      .card { fill: #fff; stroke: #e5e7eb; stroke-width: 1; }
+      .cn { font: 600 14px system-ui, sans-serif; fill: #111827; text-anchor: middle; }
+      .cd { font: 12px system-ui, sans-serif; fill: #6b7280; text-anchor: middle; }
+      .line { stroke: #6b7280; stroke-width: 2; fill: none; }
+    </style>
+    <rect class="user" x="180" y="30" width="180" height="56" rx="28" stroke="#2563eb"/>
+    <text class="ut" x="270" y="64">Patient</text>
+    <rect class="user" x="595" y="30" width="180" height="56" rx="28" stroke="#0891b2"/>
+    <text class="ut" x="685" y="64">Hospital staff</text>
+    <rect class="user" x="865" y="30" width="180" height="56" rx="28" stroke="#7c3aed"/>
+    <text class="ut" x="955" y="64">Admin</text>
+    <line class="line" marker-end="url(#arrow)" x1="230" y1="86" x2="145" y2="148"/>
+    <line class="line" marker-end="url(#arrow)" x1="310" y1="86" x2="395" y2="148"/>
+    <line class="line" marker-end="url(#arrow)" x1="640" y1="86" x2="435" y2="148"/>
+    <line class="line" marker-end="url(#arrow)" x1="685" y1="86" x2="685" y2="148"/>
+    <line class="line" marker-end="url(#arrow)" x1="955" y1="86" x2="955" y2="148"/>
+    <rect x="20" y="150" width="250" height="340" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text class="gh" x="145.0" y="178" fill="#2563eb">Patient helpers (4)</text>
+    <rect class="card" x="35" y="195" width="220" height="60" rx="10"/>
+    <rect x="35" y="195" width="5" height="60" rx="2" fill="#2563eb"/>
+    <text class="cn" x="147.0" y="220">Care chat agent</text>
+    <text class="cd" x="147.0" y="240">Answers questions, suggests steps</text>
+    <rect class="card" x="35" y="267" width="220" height="60" rx="10"/>
+    <rect x="35" y="267" width="5" height="60" rx="2" fill="#2563eb"/>
+    <text class="cn" x="147.0" y="292">Live voice agent</text>
+    <text class="cd" x="147.0" y="312">Talks in Hindi or English</text>
+    <rect class="card" x="35" y="339" width="220" height="60" rx="10"/>
+    <rect x="35" y="339" width="5" height="60" rx="2" fill="#2563eb"/>
+    <text class="cn" x="147.0" y="364">Phone call agent</text>
+    <text class="cd" x="147.0" y="384">Calls your phone to check in</text>
+    <rect class="card" x="35" y="411" width="220" height="60" rx="10"/>
+    <rect x="35" y="411" width="5" height="60" rx="2" fill="#2563eb"/>
+    <text class="cn" x="147.0" y="436">Record reader</text>
+    <text class="cd" x="147.0" y="456">Reads reports, pulls out results</text>
+    <line class="line" marker-end="url(#arrow)" x1="145.0" y1="490" x2="145.0" y2="528"/>
+    <rect x="290" y="150" width="250" height="340" rx="14" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+    <text class="gh" x="415.0" y="178" fill="#dc2626">Emergency (3)</text>
+    <rect class="card" x="305" y="195" width="220" height="60" rx="10"/>
+    <rect x="305" y="195" width="5" height="60" rx="2" fill="#dc2626"/>
+    <text class="cn" x="417.0" y="220">SOS triage</text>
+    <text class="cd" x="417.0" y="240">Decides how serious it is</text>
+    <rect class="card" x="305" y="267" width="220" height="60" rx="10"/>
+    <rect x="305" y="267" width="5" height="60" rx="2" fill="#dc2626"/>
+    <text class="cn" x="417.0" y="292">Emergency brief</text>
+    <text class="cd" x="417.0" y="312">Briefs the hospital in seconds</text>
+    <rect class="card" x="305" y="339" width="220" height="60" rx="10"/>
+    <rect x="305" y="339" width="5" height="60" rx="2" fill="#dc2626"/>
+    <text class="cn" x="417.0" y="364">Care request triage</text>
+    <text class="cd" x="417.0" y="384">Sorts non-urgent requests</text>
+    <line class="line" marker-end="url(#arrow)" x1="415.0" y1="490" x2="415.0" y2="528"/>
+    <rect x="560" y="150" width="250" height="340" rx="14" fill="#ecfeff" stroke="#0891b2" stroke-width="1.5"/>
+    <text class="gh" x="685.0" y="178" fill="#0891b2">Doctor helpers (3)</text>
+    <rect class="card" x="575" y="195" width="220" height="60" rx="10"/>
+    <rect x="575" y="195" width="5" height="60" rx="2" fill="#0891b2"/>
+    <text class="cn" x="687.0" y="220">Patient brief</text>
+    <text class="cd" x="687.0" y="240">Summary ready when QR is scanned</text>
+    <rect class="card" x="575" y="267" width="220" height="60" rx="10"/>
+    <rect x="575" y="267" width="5" height="60" rx="2" fill="#0891b2"/>
+    <text class="cn" x="687.0" y="292">Doctor Q&amp;A</text>
+    <text class="cd" x="687.0" y="312">Answers with record citations</text>
+    <rect class="card" x="575" y="339" width="220" height="60" rx="10"/>
+    <rect x="575" y="339" width="5" height="60" rx="2" fill="#0891b2"/>
+    <text class="cn" x="687.0" y="364">Visit summary</text>
+    <text class="cd" x="687.0" y="384">Writes notes when visit closes</text>
+    <line class="line" marker-end="url(#arrow)" x1="685.0" y1="490" x2="685.0" y2="528"/>
+    <rect x="830" y="150" width="250" height="340" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+    <text class="gh" x="955.0" y="178" fill="#7c3aed">Quality checkers (2)</text>
+    <rect class="card" x="845" y="195" width="220" height="60" rx="10"/>
+    <rect x="845" y="195" width="5" height="60" rx="2" fill="#7c3aed"/>
+    <text class="cn" x="957.0" y="220">Answer judge</text>
+    <text class="cd" x="957.0" y="240">Scores real AI answers</text>
+    <rect class="card" x="845" y="267" width="220" height="60" rx="10"/>
+    <rect x="845" y="267" width="5" height="60" rx="2" fill="#7c3aed"/>
+    <text class="cn" x="957.0" y="292">Test suite</text>
+    <text class="cd" x="957.0" y="312">Replays safety test cases</text>
+    <line class="line" marker-end="url(#arrow)" x1="955.0" y1="490" x2="955.0" y2="528"/>
+    <rect x="20" y="530" width="1060" height="120" rx="14" fill="#f9fafb" stroke="#9ca3af" stroke-width="1.5"/>
+    <text class="gh" x="550" y="556" fill="#374151">Shared by every agent</text>
+    <rect class="card" x="35" y="570" width="245" height="64" rx="10"/>
+    <text class="cn" x="157" y="597">Safety rules first</text>
+    <text class="cd" x="157" y="618">Red flags caught before any AI</text>
+    <rect class="card" x="297" y="570" width="245" height="64" rx="10"/>
+    <text class="cn" x="419" y="597">Groq AI models</text>
+    <text class="cd" x="419" y="618">Switches model if one is busy</text>
+    <rect class="card" x="559" y="570" width="245" height="64" rx="10"/>
+    <text class="cn" x="681" y="597">Pinecone memory</text>
+    <text class="cd" x="681" y="618">Searches the patient's records</text>
+    <rect class="card" x="821" y="570" width="245" height="64" rx="10"/>
+    <text class="cn" x="943" y="597">Tools + human approval</text>
+    <text class="cd" x="943" y="618">Asks you before any change</text>
+    <line class="line" marker-end="url(#arrow)" x1="550" y1="650" x2="550" y2="688"/>
+    <rect x="290" y="690" width="520" height="60" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+    <text class="cn" x="550" y="716">Every run is logged</text>
+    <text class="cd" x="550" y="737">Admin sees steps, cost and speed on the AI dashboard</text>
+  </svg>
+</div>
+</body>
+</html>
