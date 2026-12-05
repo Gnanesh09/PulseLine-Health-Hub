@@ -17,7 +17,7 @@ import { logger } from "../lib/logger";
 import { currentUser, requireAnyUser } from "../middlewares/session";
 import { getMode } from "../services/settings";
 import { demoUserFor } from "../services/auth";
-import { patientContextText } from "../services/patient";
+import { loadPatient, patientContextText } from "../services/patient";
 import { toAction, toTask } from "../services/serializers";
 import { decideAgentAction } from "../services/agentActions";
 import { getSettings } from "../services/settings";
@@ -27,13 +27,22 @@ import { KeyMissingError } from "../ai/groq";
 import { TOOLS } from "../ai/tools";
 import { Trace } from "../ai/tracer";
 import { speak, transcribe } from "../ai/voice";
+import { detectLanguage, languageFromProfile, languageName, replyLanguageInstruction } from "../ai/language";
 import { enqueue } from "../worker/queue";
 import { iso } from "../lib/http";
 
 const router: IRouter = Router();
 const audioUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
 
-type TurnInput = { message: string; conversationId?: number; encounterId?: number; voice: boolean; transcript?: string | null };
+type TurnInput = {
+  message: string;
+  conversationId?: number;
+  encounterId?: number;
+  voice: boolean;
+  transcript?: string | null;
+  /** Language the speech-to-text model heard, if this turn was spoken. */
+  sttLanguage?: string | null;
+};
 
 /**
  * Doctors ask about an encounter's patient; everyone else talks to their own
@@ -96,12 +105,14 @@ async function runTurn(user: UserRow, input: TurnInput) {
     if (!enc) throw notFound("Visit not found");
     trace = new Trace("doctor_assistant", input.voice ? "voice" : "chat", user.id, input.message);
     const ctx = await patientContextText(enc.patientId);
+    const lang = detectLanguage(input.message, { sttCode: input.sttLanguage });
     const out = await runDoctorAgent(trace, {
       question: input.message,
       patientId: enc.patientId,
       patientContext: ctx,
       brief: enc.brief ? JSON.stringify(enc.brief) : "",
       voice: input.voice,
+      languageNote: replyLanguageInstruction(lang),
     });
     reply = out.answer;
     suggestions = out.suggestions;
@@ -110,7 +121,10 @@ async function runTurn(user: UserRow, input: TurnInput) {
   } else {
     if (user.role !== "patient") throw new HttpError(403, "The care assistant is for patients");
     trace = new Trace("care_agent", input.voice ? "voice" : "chat", user.id, input.message);
-    const ctx = await patientContextText(user.id);
+    const [ctx, { profile }] = await Promise.all([patientContextText(user.id), loadPatient(user.id)]);
+    // Per-turn language: the words themselves first, then what speech-to-text heard, then the profile language.
+    const lang = detectLanguage(input.message, { sttCode: input.sttLanguage, fallback: languageFromProfile(profile?.language) });
+    trace.note("language", "Detect reply language", "ok", languageName(lang));
     const out = await runCareAgent(trace, {
       message: input.message,
       patientId: user.id,
@@ -118,6 +132,7 @@ async function runTurn(user: UserRow, input: TurnInput) {
       history,
       useGuardrails: settings.triageGuardrails,
       voice: input.voice,
+      languageNote: replyLanguageInstruction(lang),
     });
     reply = out.reply;
     suggestions = out.suggestions;
@@ -209,15 +224,18 @@ router.post("/ai/voice/turn", requireAnyUser("patient"), audioUpload.single("aud
   const encounterId = body.encounterId ? Number(body.encounterId) : undefined;
   const user = await actorFor(req, encounterId);
   let transcript: string;
+  let sttLanguage: string | null = null;
   try {
-    transcript = await transcribe(file.buffer, file.mimetype);
+    const heard = await transcribe(file.buffer, file.mimetype);
+    transcript = heard.text;
+    sttLanguage = heard.languageCode;
   } catch (err) {
     if (err instanceof KeyMissingError) {
       res.json({
         conversationId: 0,
         runId: null,
         transcript: null,
-        reply: "Voice is unavailable: AI key not set (DEEPGRAM_API_KEY). You can type your question instead.",
+        reply: "Voice key not set (ELEVENLABS_API_KEY). You can type your question instead.",
         intent: null,
         triage: null,
         actions: [],
@@ -228,7 +246,7 @@ router.post("/ai/voice/turn", requireAnyUser("patient"), audioUpload.single("aud
         audioBase64: null,
         audioMime: null,
         model: null,
-        keyMissing: ["DEEPGRAM_API_KEY"],
+        keyMissing: ["ELEVENLABS_API_KEY"],
       });
       return;
     }
@@ -241,6 +259,7 @@ router.post("/ai/voice/turn", requireAnyUser("patient"), audioUpload.single("aud
     encounterId,
     voice: body.speak !== "false",
     transcript,
+    sttLanguage,
   });
   res.json(out);
 });

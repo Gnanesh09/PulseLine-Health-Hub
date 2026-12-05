@@ -1,26 +1,23 @@
-import { db, medicationsTable, messagesTable, type UserRow } from "@workspace/db";
-import { and, desc, eq } from "drizzle-orm";
+import { db, messagesTable, type UserRow } from "@workspace/db";
+import { desc, eq } from "drizzle-orm";
 import { env } from "../../config/env";
 import { loadPatient, patientContextText } from "../../services/patient";
 import { getSettings } from "../../services/settings";
-import { getModelState } from "../groq";
+import { getModelState, type FunctionTool, type ToolChatMessage } from "../groq";
+import { languageFromProfile, type ReplyLanguage } from "../language";
 import { resolvePool } from "../groqModels";
 import { TOOLS, type ToolDef } from "../tools";
 
 /**
- * Builds the Deepgram Voice Agent `Settings` message for one patient call.
+ * Everything the live call needs before the first word: the system prompt,
+ * the tool list (OpenAI function format for Groq), recent history when a
+ * conversation is continued, the greeting, and the Groq models to think with.
  *
- * listen: Flux multilingual (English + Hindi) with end-of-turn detection,
- *         biased toward the patient's medicines and conditions (keyterms).
- * think:  Groq (BYO endpoint, our key) using a model from the live pool, with
- *         Deepgram's managed LLM as an automatic per-turn fallback.
- * speak:  Aura-2.
+ * listen: ElevenLabs Scribe v2 Realtime (VAD ends a turn)
+ * think:  Groq tool-calling over the live model pool (fastest first)
+ * speak:  ElevenLabs Flash v2.5, multilingual, streamed as PCM
  */
-export const LISTEN_MODEL = "flux-general-multi";
-export const VOICE = "aura-2-thalia-en";
-const MANAGED_FALLBACK = { type: "open_ai", model: "gpt-4o-mini" } as const;
-const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-/** Deepgram documents gpt-oss-20b for its groq provider; it is also the fastest model on our pool. */
+/** gpt-oss-20b is the fastest tool-calling model on our pool; 120b is the next bucket. */
 const GROQ_VOICE_PREFERENCE = ["openai/gpt-oss-20b", "openai/gpt-oss-120b"];
 
 export const INPUT_SAMPLE_RATE = 16_000;
@@ -37,7 +34,6 @@ export const CALL_ONLY_FUNCTIONS = [
       properties: { actionId: { type: "integer", description: "The actionId returned when you proposed the action" } },
       required: ["actionId"],
     },
-    defer_until_eot: true,
   },
   {
     name: "decline_action",
@@ -47,7 +43,6 @@ export const CALL_ONLY_FUNCTIONS = [
       properties: { actionId: { type: "integer" } },
       required: ["actionId"],
     },
-    defer_until_eot: true,
   },
 ];
 
@@ -56,7 +51,8 @@ export function callTools(): ToolDef[] {
   return TOOLS.filter((t) => t.audience === "patient");
 }
 
-function functionDefs() {
+/** Tools for the call in the OpenAI function format Groq expects. */
+export function functionTools(): FunctionTool[] {
   const defs = callTools().map((t) => {
     let parameters = t.inputSchema;
     let description = t.description;
@@ -76,15 +72,9 @@ function functionDefs() {
     } else if (t.requiresApproval) {
       description = `${t.description} On a call this shows an approval card and returns an actionId; then ask the patient to confirm and call confirm_action or decline_action.`;
     }
-    return {
-      name: t.name,
-      description,
-      parameters,
-      // Anything that changes data waits for a confirmed end of turn.
-      ...(t.requiresApproval ? { defer_until_eot: true } : {}),
-    };
+    return { name: t.name, description, parameters };
   });
-  return [...defs, ...CALL_ONLY_FUNCTIONS];
+  return [...defs, ...CALL_ONLY_FUNCTIONS].map((f) => ({ type: "function" as const, function: f }));
 }
 
 /** Groq chat models usable for the call, best first: live pool, documented voice models first, cooled-down ones last. */
@@ -97,10 +87,6 @@ export async function pickGroqVoiceModels(): Promise<string[]> {
   return [...ready, ...pool.filter((m) => !ready.includes(m))];
 }
 
-export async function pickGroqVoiceModel(): Promise<string | null> {
-  return (await pickGroqVoiceModels())[0] ?? null;
-}
-
 function systemPrompt(name: string, context: string) {
   const now = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "full", timeStyle: "short" });
   return [
@@ -108,13 +94,13 @@ function systemPrompt(name: string, context: string) {
     "",
     "HOW TO SPEAK",
     "- This is a phone call. Reply in 1 to 3 short spoken sentences. No lists, markdown, emoji, IDs, URLs or long numbers read aloud.",
-    "- Mirror the patient's language: English, Hindi or Hinglish.",
+    "- Mirror the patient's language on every turn: English, Hindi or Hinglish. A LANGUAGE note before each turn tells you which one they just used.",
     "- Ask ONE question at a time, then stop and listen.",
     "",
     "HOW TO CARE",
     "- For a symptom, gather in turns: what it is, where, since when, how bad (0 to 10), what makes it better or worse, and related symptoms. Connect it to their conditions, medicines and allergies.",
     "- Never diagnose definitively and never change prescribed doses. Say what it could be and what to do next, and suggest a doctor when appropriate.",
-    "- Emergencies (chest pain, trouble breathing, stroke signs, fainting, heavy bleeding, seizure, poisoning, severe allergic reaction, thoughts of self-harm): tell them to call 108 for an ambulance or 112 right now. Ask ONE short question like 'Shall I alert the nearest hospitals now?' and, on yes, call raise_emergency with patientConfirmed true. If a SAFETY RULE message says a rule fired, call raise_emergency immediately without asking.",
+    "- Emergencies (chest pain, trouble breathing, stroke signs, fainting, heavy bleeding, seizure, poisoning, severe allergic reaction, thoughts of self-harm): tell them to call 108 for an ambulance or 112 right now. Ask ONE short question like 'Shall I alert the nearest hospitals now?' and, on yes, call raise_emergency with patientConfirmed true. If a SAFETY RULE note says a rule fired, call raise_emergency immediately without asking.",
     "",
     "TOOLS",
     "- Look things up before answering about records, medicines, schedule, timeline or profile, then say the answer naturally.",
@@ -130,19 +116,7 @@ function systemPrompt(name: string, context: string) {
   ].join("\n");
 }
 
-function keyterms(meds: string[], conditions: string[], allergies: string[]): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const t of ["PulseLine", ...meds, ...conditions, ...allergies]) {
-    const k = t.trim();
-    if (!k || k.length > 60 || seen.has(k.toLowerCase())) continue;
-    seen.add(k.toLowerCase());
-    out.push(k);
-  }
-  return out.slice(0, 40);
-}
-
-async function priorHistory(conversationId: number | null) {
+async function priorHistory(conversationId: number | null): Promise<ToolChatMessage[]> {
   if (!conversationId) return [];
   const rows = await db
     .select()
@@ -153,77 +127,41 @@ async function priorHistory(conversationId: number | null) {
   return rows
     .reverse()
     .filter((m) => m.content.trim() && !(m.meta as { injected?: boolean } | null)?.injected)
-    .map((m) => ({ type: "History", role: m.role === "user" ? "user" : "assistant", content: m.content.slice(0, 1200) }));
+    .map((m) => ({ role: m.role === "user" ? ("user" as const) : ("assistant" as const), content: m.content.slice(0, 1200) }));
 }
 
-export type CallSettings = {
-  settings: Record<string, unknown>;
-  thinkModel: string;
-  fallbackModel: string;
-  groqModel: string | null;
+function greeting(firstName: string, lang: ReplyLanguage, again: boolean): string {
+  if (lang === "hi" || lang === "hinglish") {
+    return again
+      ? `नमस्ते ${firstName}, PulseLine फिर से। आज किस बारे में बात करनी है?`
+      : `नमस्ते ${firstName}, मैं PulseLine हूँ। आज आप कैसा महसूस कर रहे हैं?`;
+  }
+  return again ? `Hi ${firstName}, PulseLine here again. What would you like to talk about?` : `Hi ${firstName}, this is PulseLine. How are you feeling today?`;
+}
+
+export type CallContext = {
+  systemPrompt: string;
+  history: ToolChatMessage[];
+  greeting: string;
+  /** Starting language until the patient's own words say otherwise. */
+  language: ReplyLanguage;
+  models: string[];
 };
 
-export async function buildCallSettings(user: UserRow, opts: { conversationId: number | null }): Promise<CallSettings> {
-  const [{ profile }, context, meds, history] = await Promise.all([
+export async function buildCallContext(user: UserRow, opts: { conversationId: number | null }): Promise<CallContext> {
+  const [{ profile }, context, history, models] = await Promise.all([
     loadPatient(user.id),
     patientContextText(user.id),
-    db
-      .select({ name: medicationsTable.name })
-      .from(medicationsTable)
-      .where(and(eq(medicationsTable.patientId, user.id), eq(medicationsTable.active, true))),
     priorHistory(opts.conversationId),
+    pickGroqVoiceModels(),
   ]);
   const firstName = user.name.split(/\s+/)[0] || user.name;
-  const groqModel = await pickGroqVoiceModel();
-  const fallbackModel = `${MANAGED_FALLBACK.type}/${MANAGED_FALLBACK.model}`;
-  const prompt = systemPrompt(user.name, context);
-  const functions = functionDefs();
-
-  const managed = { provider: { ...MANAGED_FALLBACK, temperature: 0.4 }, prompt, functions };
-  // Ordered fallback chain, retried per turn: preferred Groq model, a second Groq model
-  // from the pool (separate rate-limit bucket), then Deepgram's managed LLM.
-  const groqChain = groqModel ? [groqModel, ...(await pickGroqVoiceModels()).filter((m) => m !== groqModel).slice(0, 1)] : [];
-  const think = groqChain.length
-    ? [
-        ...groqChain.map((model) => ({
-          provider: { type: "groq", model, temperature: 0.4 },
-          endpoint: { url: GROQ_ENDPOINT, headers: { authorization: `Bearer ${env.groqApiKey}` } },
-          prompt,
-          functions,
-        })),
-        managed,
-      ]
-    : managed;
-
-  const settings = {
-    type: "Settings",
-    tags: ["pulseline", "patient-call"],
-    mip_opt_out: true,
-    audio: {
-      input: { encoding: "linear16", sample_rate: INPUT_SAMPLE_RATE },
-      output: { encoding: "linear16", sample_rate: OUTPUT_SAMPLE_RATE, container: "none" },
-    },
-    agent: {
-      ...(history.length ? { context: { messages: history } } : {}),
-      listen: {
-        provider: {
-          type: "deepgram",
-          model: LISTEN_MODEL,
-          version: "v2",
-          language_hints: ["en", "hi"],
-          keyterms: keyterms(
-            meds.map((m) => m.name),
-            profile?.conditions ?? [],
-            profile?.allergies ?? [],
-          ),
-        },
-      },
-      think,
-      speak: { provider: { type: "deepgram", model: VOICE } },
-      greeting: history.length
-        ? `Hi ${firstName}, PulseLine here again. What would you like to talk about?`
-        : `Hi ${firstName}, this is PulseLine. How are you feeling today?`,
-    },
+  const language = languageFromProfile(profile?.language);
+  return {
+    systemPrompt: systemPrompt(user.name, context),
+    history,
+    greeting: greeting(firstName, language, history.length > 0),
+    language,
+    models,
   };
-  return { settings, thinkModel: groqModel ? `groq/${groqModel}` : fallbackModel, fallbackModel, groqModel };
 }

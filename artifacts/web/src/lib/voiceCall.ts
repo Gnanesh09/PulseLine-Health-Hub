@@ -242,7 +242,7 @@ export function useVoiceCall(opts: { onEmergency?: (emergencyId: number) => void
         if (typeof e.data !== "string") {
           if (dropAudio.current) return;
           player.current?.push(e.data as ArrayBuffer);
-          // Deepgram doesn't always announce speech; audio arriving is the reliable signal.
+          // Audio arriving is the most reliable "agent is speaking" signal.
           if (stateRef.current !== "speaking") {
             audioDone.current = false;
             setAgentState("speaking");

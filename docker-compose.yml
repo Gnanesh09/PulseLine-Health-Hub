@@ -3,7 +3,7 @@
 #   docker compose up --build
 #   open http://localhost:3000
 #
-# Optional keys (Groq, Deepgram, Pinecone, admin password) are read from a
+# Optional keys (Groq, ElevenLabs, Pinecone, admin password) are read from a
 # `.env` file next to this one if it exists — copy .env.example to start.
 # Without them the app runs fully, and AI features show "key not set".
 
@@ -36,7 +36,8 @@ services:
       PULSELINE_ADMIN_PASSWORD: ${PULSELINE_ADMIN_PASSWORD:-}
       PULSELINE_DEFAULT_MODE: ${PULSELINE_DEFAULT_MODE:-test}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
-      DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      ELEVENLABS_VOICE_ID: ${ELEVENLABS_VOICE_ID:-}
       PINECONE_API_KEY: ${PINECONE_API_KEY:-}
       PINECONE_INDEX: ${PINECONE_INDEX:-pulseline-records}
       BOLNA_API_KEY_1: ${BOLNA_API_KEY_1:-}

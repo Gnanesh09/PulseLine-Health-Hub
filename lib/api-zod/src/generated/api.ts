@@ -1598,7 +1598,7 @@ export const AiChatResponse = zod.object({
 
 
 /**
- * @summary Voice turn — Deepgram speech-to-text, agent graph, Deepgram text-to-speech
+ * @summary Voice turn — ElevenLabs speech-to-text, agent graph, ElevenLabs text-to-speech
  */
 export const AiVoiceTurnBody = zod.object({
   "audio": zod.instanceof(Blob),

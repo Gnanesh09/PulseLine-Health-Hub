@@ -271,7 +271,7 @@ export function CallLanding({ onCall, keyMissing, checking, onFallback, onType, 
       <div className="font-righteous text-xl text-[#231f24] -mt-2" data-testid="text-call-landing">{keyMissing ? "Voice key not set" : "Call PulseLine"}</div>
       <p className="mt-1 max-w-xs text-center text-[13px] text-muted-foreground">
         {keyMissing
-          ? "Live calls need a speech key (DEEPGRAM_API_KEY). Typing works fully in the meantime."
+          ? "Live calls need a voice key (ELEVENLABS_API_KEY). Typing works fully in the meantime."
           : "Talk like a phone call, in English or Hindi. PulseLine listens, asks follow-ups and can book, remind or get help while you talk."}
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">

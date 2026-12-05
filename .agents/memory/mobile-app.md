@@ -13,7 +13,7 @@ description: Non-obvious rules for the Expo patient app (auth, private images, t
 - Screens load several queries at once, so server "ensure X exists on read" helpers need a per-patient lock or they insert duplicates (this happened with today's medication schedule).
 - Uploads from the phone: Expo's fetch rejects RN-style `{uri,name,type}` FormData parts ("Unsupported FormDataPart implementation"). Append an object with `name/type/size` and `bytes()`/`arrayBuffer()` (backed by expo-file-system `File`) instead.
   **Why:** this broke voice turns and photo uploads on real phones; web never showed it.
-- Live call runs inside a hidden WebView (iframe on web) that loads the API's call-engine page; the page owns mic, PCM playback and the Deepgram socket and talks to RN via postMessage. The old turn-based screen stays as the "Step-by-step call" fallback.
+- Live call runs inside a hidden WebView (iframe on web) that loads the API's call-engine page; the page owns mic, PCM playback and the call socket and talks to RN via postMessage. The old turn-based screen stays as the "Step-by-step call" fallback.
   **Why:** expo-audio's iOS AudioStream forces the record-only session (no playback) and Expo Go has no PCM stream player. Not yet proven on a real phone's WebView.
 - Mobile feature parity with the website is a standing requirement: when a patient feature lands on web, add it to the app too, in the existing app design (user request, Dec 2026).
 - New accounts are sent from the tabs layout to the onboarding screen until `onboardingComplete`. Sign-up saves `onboardingStep: 1`, so both web and mobile treat "step 1 with no date of birth" as step 0.

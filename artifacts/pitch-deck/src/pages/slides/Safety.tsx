@@ -8,7 +8,7 @@ export default function Safety() {
             <p>Rule-based safety triage runs first and works even with no API keys</p>
             <p className="border-t border-text/15 pt-[2vh]">Any AI action that changes data waits for the patient's approval</p>
             <p className="border-t border-text/15 pt-[2vh]">Every run is logged with model, fallbacks, latency, cost and eval scores for safety, helpfulness and faithfulness</p>
-            <p className="border-t border-text/15 pt-[2vh]"><span className="font-bold">Stack:</span> Next.js, Express, PostgreSQL, Groq (LLMs and vision OCR), Deepgram (voice), Pinecone (record search). Runs with one command: docker compose up</p>
+            <p className="border-t border-text/15 pt-[2vh]"><span className="font-bold">Stack:</span> Next.js, Express, PostgreSQL, Groq (LLMs and vision OCR), ElevenLabs (voice), Pinecone (record search). Runs with one command: docker compose up</p>
           </div>
           <div className="col-span-5 bg-accent px-[2.4vw] py-[3vh]">
             <div className="text-[1.6vw] font-bold uppercase tracking-[0.1em] text-muted">Measured in our build</div>

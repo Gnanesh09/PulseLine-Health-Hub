@@ -42,11 +42,13 @@ AI
   - Pinecone (vector search over patient records, integrated embedding
     model llama-text-embed-v2, one namespace per patient)
       * keyword search fallback when no Pinecone key
-  - Deepgram
-      * Speech-to-text: nova-3 (multilingual)
-      * Text-to-speech: aura-2-thalia-en
-      * Live Voice Agent: flux-general-multi listening, Groq thinking,
-        Deepgram managed model as last fallback
+  - ElevenLabs
+      * Speech-to-text: Scribe v2 (voice notes), Scribe v2 Realtime (live calls,
+        voice-activity commit ends a turn)
+      * Text-to-speech: Flash v2.5 multilingual (English, Hindi, Hinglish),
+        streamed as PCM on calls
+      * Live call: Scribe listens, Groq tool-calling thinks, Flash v2.5 speaks;
+        reply language detected per turn
   - unpdf (text extraction from PDFs)
   - Model Context Protocol (MCP) endpoint exposing the AI tools
   - Own guardrails, tracer (ai_runs, llm_calls) and eval system
@@ -134,7 +136,7 @@ E. ARCHITECTURE
               |     |-- LangGraph agents: record, care, clinical (triage, brief)
               |     |-- Groq model pool with fallback
               |     |-- RAG: Pinecone or keyword search
-              |     |-- Deepgram: speech-to-text, text-to-speech, Voice Agent
+              |     |-- ElevenLabs: speech-to-text, text-to-speech, live call voice
               |     |-- Tools (read tools run directly, write tools need approval)
               |     '-- Tracer + evals
               |-- Worker: Postgres job queue
@@ -186,10 +188,10 @@ F. DESIGN FLOW
    Every step is traced and visible in "How PulseLine thought" and admin AI.
 
 4. Live voice call
-   Web: browser mic -> WebSocket -> API -> Deepgram Voice Agent.
+   Web: browser mic -> WebSocket -> API -> ElevenLabs Scribe -> Groq -> ElevenLabs TTS.
    Mobile: hidden WebView engine page does the same and talks to the
    app screen by messages.
-   Voice Agent listens, thinks with Groq (fallback chain), speaks back,
+   The API listens, thinks with Groq (fallback chain), speaks back,
    user can interrupt. Tool results (hospital cards, bookings) appear
    on screen. Write actions need a spoken yes. Fallback on mobile:
    step-by-step call (record -> send -> reply).

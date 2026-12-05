@@ -201,7 +201,7 @@ const ENGINE = String.raw`<!doctype html>
       if (typeof e.data !== "string") {
         if (dropAudio || !player) return;
         player.push(e.data);
-        // Deepgram doesn't always announce speech; audio arriving is the reliable signal.
+        // Audio arriving is the most reliable "agent is speaking" signal.
         if (agent !== "speaking") { audioDone = false; setAgent("speaking"); }
         return;
       }

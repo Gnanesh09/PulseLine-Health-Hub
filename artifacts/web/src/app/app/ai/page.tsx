@@ -137,7 +137,7 @@ function VoiceMode({ conversationId, setConversationId, switchToType }: { conver
   const voice = useAiVoiceTurn({ mutation: { onSuccess: onTurn, onError: (e) => setErr(errMsg(e)) } });
   const chat = useAiChat({ mutation: { onSuccess: onTurn, onError: (e) => setErr(errMsg(e)) } });
   const busy = voice.isPending || chat.isPending;
-  const deepgramMissing = turn?.keyMissing.includes("DEEPGRAM_API_KEY");
+  const voiceKeyMissing = turn?.keyMissing.includes("ELEVENLABS_API_KEY");
 
   const toggle = async () => {
     setErr(null);
@@ -169,9 +169,9 @@ function VoiceMode({ conversationId, setConversationId, switchToType }: { conver
 
       <div className="mt-6 w-full space-y-3">
         {(rec.error || err) && <ErrorState message={rec.error || err || undefined} onRetry={switchToType} />}
-        {deepgramMissing && (
+        {voiceKeyMissing && (
           <div className="rounded-3xl bg-[#fff6db] p-4 text-[13.5px] text-[#5c4300]" data-testid="note-voice-key">
-            Voice needs a speech key (DEEPGRAM_API_KEY) that isn&apos;t set yet. Typing works fully in the meantime.
+            Voice key not set (ELEVENLABS_API_KEY). Typing works fully in the meantime.
             <div className="mt-3"><PillButton variant="ink" onClick={switchToType} testId="button-switch-typing"><Keyboard className="h-4 w-4" /> Switch to typing</PillButton></div>
           </div>
         )}
@@ -186,10 +186,10 @@ function VoiceMode({ conversationId, setConversationId, switchToType }: { conver
                   <SuggestionChips items={turn.suggestions} onPick={(s) => chat.mutate({ data: { message: s, conversationId, mode: "voice" } })} />
                 </div>
               )}
-              {!turn.triage && !turn.actions.length && !turn.suggestions.length && !deepgramMissing && (
+              {!turn.triage && !turn.actions.length && !turn.suggestions.length && !voiceKeyMissing && (
                 <div className="text-center text-[13px] text-muted-foreground">Nothing needs your approval. Speak again anytime.</div>
               )}
-              {!deepgramMissing && <KeyMissingNote keys={turn.keyMissing} />}
+              {!voiceKeyMissing && <KeyMissingNote keys={turn.keyMissing} />}
             </motion.div>
           </AnimatePresence>
         )}
@@ -199,7 +199,7 @@ function VoiceMode({ conversationId, setConversationId, switchToType }: { conver
 }
 
 /**
- * Voice tab: live call (Deepgram Voice Agent through our server) by default,
+ * Voice tab: live call (ElevenLabs listen and speak, Groq agent, through our server) by default,
  * with the older record-and-send mode kept as a fallback.
  */
 function VoiceTab({ conversationId, setConversationId, switchToType }: { conversationId?: number; setConversationId: (id?: number) => void; switchToType: (conversationId?: number) => void }) {
@@ -241,8 +241,8 @@ function VoiceTab({ conversationId, setConversationId, switchToType }: { convers
     return () => clearTimeout(t);
   }, [emergencyRaised, agentState, callStatus, end]);
 
-  const deepgram = status.data?.services.find((s) => s.envVar === "DEEPGRAM_API_KEY");
-  const keyMissing = !!deepgram && !deepgram.configured;
+  const voiceService = status.data?.services.find((s) => s.envVar === "ELEVENLABS_API_KEY");
+  const keyMissing = !!voiceService && !voiceService.configured;
 
   const startCall = () => {
     setOverlay(true);

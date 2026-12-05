@@ -4704,7 +4704,7 @@ export const getAiVoiceTurnUrl = () => {
 }
 
 /**
- * @summary Voice turn — Deepgram speech-to-text, agent graph, Deepgram text-to-speech
+ * @summary Voice turn — ElevenLabs speech-to-text, agent graph, ElevenLabs text-to-speech
  */
 export const aiVoiceTurn = async (voiceTurnInput: VoiceTurnInput, options?: Parameters<typeof customFetch>[1]): Promise<AiTurn> => {
     const formData = new FormData();
@@ -4767,7 +4767,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AiVoiceTurnMutationVariables = {data: BodyType<VoiceTurnInput>}
 
     /**
- * @summary Voice turn — Deepgram speech-to-text, agent graph, Deepgram text-to-speech
+ * @summary Voice turn — ElevenLabs speech-to-text, agent graph, ElevenLabs text-to-speech
  */
 export const useAiVoiceTurn = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof aiVoiceTurn>>, TError,AiVoiceTurnMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}

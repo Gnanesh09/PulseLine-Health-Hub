@@ -68,9 +68,12 @@ export default function CallScreen() {
   // Once the conversation has a few lines, shrink the avatar to leave room for captions and cards.
   const compact = call.items.length > 1;
   const over = call.status === 'ended' || call.status === 'failed';
+  const voiceKeyMissing = call.error?.code === 'key_missing';
   const phase = over
     ? call.status === 'failed'
-      ? 'Call dropped'
+      ? voiceKeyMissing
+        ? 'Voice key not set'
+        : 'Call dropped'
       : 'Call ended'
     : call.status !== 'live'
       ? 'Calling...'
@@ -173,7 +176,9 @@ export default function CallScreen() {
       {over ? (
         <View style={styles.endActions}>
           <Button testID="button-call-again" label="Call again" icon="phone" onPress={() => call.start(call.conversationId)} />
-          {call.status === 'failed' ? (
+          {voiceKeyMissing ? (
+            <Button testID="button-call-type" label="Type instead" icon="message-circle" variant="outline" onPress={() => router.replace('/ai')} />
+          ) : call.status === 'failed' ? (
             <Button testID="button-call-steps" label="Step-by-step call" icon="mic" variant="outline" onPress={() => router.replace('/voice-steps')} />
           ) : (
             <Button testID="button-call-to-chat" label="Open in chat" icon="message-circle" variant="outline" onPress={() => router.replace('/ai')} />

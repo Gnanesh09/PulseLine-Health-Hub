@@ -43,7 +43,7 @@ Patient area (/app)
     shows urgency (triage) cards, actions that need your OK
     (approve / reject), "how PulseLine thought" trace, past chats
   - Voice: record-and-send voice notes
-  - Live voice call agent (Deepgram): talk in real time, interrupt it,
+  - Live voice call agent (ElevenLabs voice, Groq brain): talk in real time, interrupt it,
     it can find hospitals, book, set reminders (with your OK)
   - Care: nearby hospitals, call, directions, book a visit,
     ask a hospital (AI triage + brief for the hospital), past visits,
@@ -89,7 +89,7 @@ AI
   - Agents: record agent, care agent, clinical agents (triage, doctor brief)
   - Groq models with automatic switching when one hits its limit
   - Pinecone search over the patient's records (RAG)
-  - Deepgram: speech-to-text, text-to-speech, live voice agent
+  - ElevenLabs: speech-to-text, text-to-speech, live call voice
   - Safety guardrails; any action that changes data needs the user's OK
   - Tracing of every AI run; evals
   - Without keys: works on simple rules, clearly marked

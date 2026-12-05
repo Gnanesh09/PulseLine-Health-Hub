@@ -17,5 +17,5 @@ await build({
   banner: { js: 'import { createRequire } from "module"; const require = createRequire(import.meta.url);' },
   logLevel: "error",
 });
-const r = spawnSync(process.execPath, [outfile], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", LOG_LEVEL: "silent" } });
+const r = spawnSync(process.execPath, [outfile], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", LOG_LEVEL: process.env.CHECK_LOG_LEVEL ?? "silent" } });
 process.exit(r.status ?? 1);

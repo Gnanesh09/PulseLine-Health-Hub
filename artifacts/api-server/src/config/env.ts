@@ -28,7 +28,10 @@ export const env = {
     | "production",
 
   groqApiKey: opt("GROQ_API_KEY"),
-  deepgramApiKey: opt("DEEPGRAM_API_KEY"),
+  /** ElevenLabs: in-app voice (live calls, voice notes, spoken replies). */
+  elevenlabsApiKey: opt("ELEVENLABS_API_KEY"),
+  /** Optional ElevenLabs voice id for in-app voice (defaults to a multilingual voice that speaks English and Hindi). */
+  elevenlabsVoiceId: opt("ELEVENLABS_VOICE_ID"),
   pineconeApiKey: opt("PINECONE_API_KEY"),
   pineconeIndex: opt("PINECONE_INDEX") ?? "pulseline-records",
   supabaseUrl: opt("SUPABASE_URL"),
@@ -70,7 +73,7 @@ export type ServiceInfo = { name: string; configured: boolean; purpose: string; 
 export function serviceStatus(): ServiceInfo[] {
   return [
     { name: "Groq LLMs", configured: !!env.groqApiKey, purpose: "Agents, OCR, triage, summaries, evals", envVar: "GROQ_API_KEY" },
-    { name: "Deepgram", configured: !!env.deepgramApiKey, purpose: "Voice: speech-to-text and text-to-speech", envVar: "DEEPGRAM_API_KEY" },
+    { name: "ElevenLabs", configured: !!env.elevenlabsApiKey, purpose: "Voice: live calls, speech-to-text and text-to-speech", envVar: "ELEVENLABS_API_KEY" },
     { name: "Pinecone", configured: !!env.pineconeApiKey, purpose: "Vector search over health records (falls back to keyword search)", envVar: "PINECONE_API_KEY" },
     { name: "ImageKit", configured: !!(env.imagekitPrivateKey && env.imagekitUrlEndpoint), purpose: "Stores report photos and PDFs (falls back to the database)", envVar: "IMAGEKIT_PRIVATE_KEY" },
     { name: "Bolna phone calls", configured: env.bolnaKeys.length > 0, purpose: `Real AI phone calls (${env.bolnaKeys.length}/3 accounts set)`, envVar: "BOLNA_API_KEY_1" },

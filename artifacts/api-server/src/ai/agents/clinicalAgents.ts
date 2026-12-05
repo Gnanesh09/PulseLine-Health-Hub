@@ -76,12 +76,13 @@ const DoctorState = Annotation.Root({
   answer: Annotation<string>,
   suggestions: Annotation<string[]>,
   voice: Annotation<boolean>,
+  languageNote: Annotation<string>,
 });
 type DS = typeof DoctorState.State;
 
 export async function runDoctorAgent(
   trace: Trace,
-  input: { question: string; patientId: number; patientContext: string; brief: string; voice: boolean },
+  input: { question: string; patientId: number; patientContext: string; brief: string; voice: boolean; languageNote?: string },
 ) {
   const retrieveNode = async (s: DS): Promise<Partial<DS>> => {
     const out = await trace.step("retrieve", "Search patient records", () => retrieve(s.patientId, s.question, 5));
@@ -107,7 +108,8 @@ export async function runDoctorAgent(
                 "You assist a doctor during a consultation. Answer the doctor's question about THIS patient using only the given context and records; cite record numbers like [1]. " +
                 "Be concise and clinical" +
                 (s.voice ? " (spoken aloud: 2-4 sentences, no markdown)." : " (bullet points ok, max ~150 words).") +
-                " If the information is not in the records, say so plainly.",
+                " If the information is not in the records, say so plainly." +
+                (s.languageNote ? ` ${s.languageNote.replace(/patient/g, "doctor")}` : ""),
             },
             {
               role: "user",
@@ -151,6 +153,7 @@ export async function runDoctorAgent(
     answer: "",
     suggestions: [],
     voice: input.voice,
+    languageNote: input.languageNote ?? "",
   })) as DS;
 }
 

@@ -28,6 +28,8 @@ const State = Annotation.Root({
   patientContext: Annotation<string>,
   useGuardrails: Annotation<boolean>,
   voice: Annotation<boolean>,
+  /** Reply-language instruction for this turn (see ai/language.ts). */
+  languageNote: Annotation<string>,
   triage: Annotation<TriageData | null>,
   intent: Annotation<string | null>,
   searchQuery: Annotation<string | null>,
@@ -199,6 +201,7 @@ export function buildCareAgent(trace: Trace) {
                 "You are PulseLine, a warm, careful health companion for Indian families. Answer using ONLY the patient context, records and tool results given; say when something is not in their records. " +
                 "Never diagnose or change prescribed doses; suggest seeing a doctor when appropriate. Keep it short and plain-language" +
                 (s.voice ? " (this will be spoken aloud: 2-3 short sentences, no lists, no markdown)." : " (max ~120 words, simple markdown allowed).") +
+                (s.languageNote ? ` ${s.languageNote} Suggestions use the same language.` : "") +
                 (s.triage ? ` Triage level: ${s.triage.urgency} — ${s.triage.recommendedAction}` : "") +
                 (s.proposed.length ? ` You have proposed these actions awaiting the user's approval: ${s.proposed.map((p) => p.title).join("; ")} — mention them briefly.` : "") +
                 ' Respond JSON: {"reply":string,"suggestions":[2-3 short follow-up prompts the user might tap]}',
@@ -260,6 +263,7 @@ export async function runCareAgent(
     history: { role: "user" | "assistant"; content: string }[];
     useGuardrails: boolean;
     voice: boolean;
+    languageNote?: string;
   },
 ) {
   const app = buildCareAgent(trace);
@@ -270,6 +274,7 @@ export async function runCareAgent(
     patientContext: input.patientContext,
     useGuardrails: input.useGuardrails,
     voice: input.voice,
+    languageNote: input.languageNote ?? "",
     triage: null,
     intent: null,
     searchQuery: null,

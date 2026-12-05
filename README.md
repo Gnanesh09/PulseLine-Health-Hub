@@ -15,7 +15,7 @@ docker compose up --build
 
 Open **http://localhost:3000**. That's it — Postgres, the API and the web app start together, and demo data is seeded on first boot.
 
-Optional: `cp .env.example .env` and add free keys (Groq, Deepgram, Pinecone) to turn on the AI features, and ImageKit keys to store report photos and PDFs in ImageKit instead of the database. Then run `docker compose up --build` again.
+Optional: `cp .env.example .env` and add free keys (Groq, ElevenLabs, Pinecone) to turn on the AI features, and ImageKit keys to store report photos and PDFs in ImageKit instead of the database. Then run `docker compose up --build` again.
 
 ## Run it without Docker
 
@@ -66,16 +66,16 @@ The demo network is six fictional Pune hospitals. Sign in to any of them at `/si
 
 **Call mode: a live voice call with the care agent**
 
-`/app/ai` → *Voice* → **Call PulseLine**. Allow the microphone and talk as on a phone call, in English or Hindi; there is no button to hold.
+`/app/ai` → *Voice* → **Call PulseLine**. Allow the microphone and talk as on a phone call, in English, Hindi or a mix of both; there is no button to hold. PulseLine answers in the language you just used, so you can switch mid-call.
 
 - PulseLine detects when you finish speaking and answers in about a second. Talk over it to interrupt; playback stops at once.
 - It acts like a careful triage nurse: one question at a time, uses your conditions and medicines, never diagnoses definitively, and points to 108/112 in an emergency.
 - Tools run during the call and show up as cards: your records, medicines and schedule are read out; "find a hospital near me" shows hospital cards with *Call* and *Directions*; reminders, medicines and visit requests show approval cards you confirm by saying "yes, add it" or by tapping; a booked visit shows a confirmation card.
 - Emergencies: a clear, current red flag ("Papa has crushing chest pain") raises the SOS immediately. Anything less clear, such as a question ("what are stroke signs?") or a negation ("no chest pain"), gets one short confirming question first. The live SOS status screen then takes over.
 - Mute, end, or switch to typing at any time; the call is saved under *History* with its transcript, and each call is one traced run (`voice_call_agent`) in the admin AI console with tool calls, model, latency and duration.
-- Without `DEEPGRAM_API_KEY` the button shows *Voice key not set* and typing keeps working. If the call can't connect, *Record & send* (the older voice-note mode) is offered instead.
+- Without `ELEVENLABS_API_KEY` the button shows *Voice key not set* and typing keeps working. If the call can't connect, *Record & send* (the older voice-note mode) is offered instead.
 
-How it works: the browser streams 16 kHz PCM from an AudioWorklet (echo cancellation and noise suppression on) over a websocket to the API at `/api/ai/voice/call` (session cookie). The API opens the [Deepgram Voice Agent](https://developers.deepgram.com/docs/voice-agent) with the server's key: Flux (`flux-general-multi`, en/hi) for listening with keyterms from the patient's medicines and conditions, Groq (`openai/gpt-oss-20b`, then a second pool model) for thinking with Deepgram's managed LLM as the last fallback, and Aura-2 for speech. Function calls are executed on the server as the signed-in patient; tools that change data wait for the end of the turn and go through the same approval records as chat. No API key ever reaches the browser.
+How it works: the browser streams 16 kHz PCM from an AudioWorklet (echo cancellation and noise suppression on) over a websocket to the API at `/api/ai/voice/call` (session cookie). The API runs the pipeline with the server's keys: [ElevenLabs Scribe v2 Realtime](https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime) listens and its voice-activity commit ends each turn; the turn's language (English, Hindi or Hinglish) is detected from the words, Scribe's language code and the profile language, and the agent is told to reply in it; Groq (`openai/gpt-oss-20b` first, then the rest of the live pool on rate limits) thinks with tool calling; ElevenLabs Flash v2.5 (multilingual) speaks, streamed back as 24 kHz PCM. Talking over the agent aborts the reply in flight. Function calls are executed on the server as the signed-in patient, and tools that change data go through the same approval records as chat. No API key ever reaches the browser.
 
 **Real phone calls: PulseLine Care rings your phone**
 
@@ -107,7 +107,7 @@ How it works: the browser streams 16 kHz PCM from an AudioWorklet (echo cancella
 | **Human in the loop** | Any tool that writes data becomes an approval card; nothing is changed until the user approves. |
 | **Background worker** | A Postgres-backed job queue (`FOR UPDATE SKIP LOCKED`, retries) runs OCR, briefs, evals and judging without blocking requests. |
 | **RAG** | Pinecone integrated embeddings when `PINECONE_API_KEY` is set; keyword search otherwise. |
-| **Voice** | Call mode: Deepgram Voice Agent (Flux listen, Groq think, Aura-2 speak) bridged through the API, with barge-in and live tool cards. Record-and-send mode: Deepgram speech-to-text and text-to-speech. |
+| **Voice** | Call mode: ElevenLabs Scribe realtime listens, Groq tool-calling thinks, ElevenLabs Flash v2.5 speaks, all through the API, with barge-in, per-turn language detection and live tool cards. Record-and-send mode: ElevenLabs Scribe speech-to-text and multilingual text-to-speech. |
 | **Observability** | Every run is traced: steps, LLM calls, tool calls, tokens, cost, latency, fallbacks, judge score. |
 
 Without keys, runs are logged as `degraded` with model `rules-engine`, and responses list the missing keys.
@@ -139,7 +139,7 @@ All variables are optional; see [`.env.example`](.env.example).
 | Variable | Used for |
 | --- | --- |
 | `GROQ_API_KEY` | LLM agents, OCR, triage, summaries, evals |
-| `DEEPGRAM_API_KEY` | Voice: live call mode and record-and-send |
+| `ELEVENLABS_API_KEY` | Voice: live call mode and record-and-send (optional `ELEVENLABS_VOICE_ID` picks the voice) |
 | `PINECONE_API_KEY` | Vector search over records |
 | `BOLNA_API_KEY_1`, `_2`, `_3` | Real AI phone calls to the patient's phone, rotating across accounts |
 | `PULSELINE_PUBLIC_URL` | Public https address: live tools and status webhook during phone calls |

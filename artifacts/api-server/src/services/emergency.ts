@@ -353,7 +353,7 @@ export async function raiseSos(input: SosInput) {
   let transcript: string | null = null;
   if (input.audio?.data.length) {
     try {
-      transcript = (await transcribe(input.audio.data, input.audio.mime)) || null;
+      transcript = (await transcribe(input.audio.data, input.audio.mime)).text || null;
     } catch (err) {
       if (err instanceof KeyMissingError) keyMissing.add(err.envVar);
       else logger.warn({ err: String(err) }, "SOS transcription failed");
