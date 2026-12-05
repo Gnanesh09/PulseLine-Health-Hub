@@ -1,4 +1,5 @@
 import {
+  nudgesTable,
   db,
   emergenciesTable,
   emergencyAudioTable,
@@ -22,6 +23,25 @@ import { directionsUrl, hoursLabel, isOpenNow, locatePatient, nearbyOrganization
 import { addTimelineEvent, createNudge, loadPatient, patientContextText } from "./patient";
 import { toOrg, toUser } from "./realtime";
 import { getSettings } from "./settings";
+
+/**
+ * Only the newest emergency alert should sit on the patient's home: an old
+ * "No hospital could accept" next to a live SOS reads as a contradiction.
+ */
+export async function retireEmergencyNudges(patientId: number) {
+  await db
+    .update(nudgesTable)
+    // Clear resurfaceAt too: a dismissed critical alert is scheduled to come back, and a
+    // superseded one must stay gone (also covers snoozed ones).
+    .set({ status: "dismissed", resurfaceAt: null })
+    .where(
+      and(
+        eq(nudgesTable.patientId, patientId),
+        eq(nudgesTable.sourceAgent, "emergency"),
+        sql`(${nudgesTable.status} = 'open' or (${nudgesTable.status} in ('dismissed','snoozed') and ${nudgesTable.resurfaceAt} is not null))`,
+      ),
+    );
+}
 
 /**
  * Emergency SOS dispatch.
@@ -247,6 +267,7 @@ export async function topUpOffers(emergencyId: number): Promise<void> {
   if (unanswered) {
     const [e] = await db.select().from(emergenciesTable).where(eq(emergenciesTable.id, emergencyId));
     if (e) {
+      await retireEmergencyNudges(e.patientId);
       await createNudge({
         patientId: e.patientId,
         kind: "alert",
@@ -418,6 +439,7 @@ export async function raiseSos(input: SosInput) {
       hasAudio: input.audio?.data.length ? 1 : 0,
     })
     .returning();
+  await retireEmergencyNudges(input.patientId);
   if (input.audio?.data.length) {
     await db.insert(emergencyAudioTable).values({ emergencyId: e!.id, mime: input.audio.mime || "audio/webm", data: input.audio.data });
   }
@@ -561,6 +583,7 @@ export async function acceptOffer(user: UserRow, offerId: number) {
     refId: e!.id,
     organizationId: orgId,
   });
+  await retireEmergencyNudges(e!.patientId);
   await createNudge({
     patientId: e!.patientId,
     kind: "alert",
@@ -611,7 +634,11 @@ export async function resolveEmergency(user: UserRow, emergencyId: number) {
     .set({ status: "resolved", closedAt: new Date() })
     .where(and(eq(emergenciesTable.id, emergencyId), eq(emergenciesTable.acceptedOrganizationId, user.organizationId), eq(emergenciesTable.status, "accepted")))
     .returning();
-  if (!e) throw new HttpError(409, "Only the accepting hospital can close an active emergency");
+  if (!e) {
+    const [exists] = await db.select({ id: emergenciesTable.id }).from(emergenciesTable).where(eq(emergenciesTable.id, emergencyId));
+    if (!exists) throw new HttpError(404, "Emergency not found");
+    throw new HttpError(409, "Only the accepting hospital can close an active emergency");
+  }
   await notifyPatient(emergencyId);
   toOrg(user.organizationId, { type: "emergency.resolved", emergencyId });
 }

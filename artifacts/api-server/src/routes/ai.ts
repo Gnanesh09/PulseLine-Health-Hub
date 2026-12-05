@@ -19,7 +19,7 @@ import { getMode } from "../services/settings";
 import { demoUserFor } from "../services/auth";
 import { loadPatient, patientContextText } from "../services/patient";
 import { toAction, toTask } from "../services/serializers";
-import { decideAgentAction } from "../services/agentActions";
+import { createPendingAction, decideAgentAction } from "../services/agentActions";
 import { getSettings } from "../services/settings";
 import { runCareAgent } from "../ai/agents/careAgent";
 import { runDoctorAgent } from "../ai/agents/clinicalAgents";
@@ -141,11 +141,7 @@ async function runTurn(user: UserRow, input: TurnInput) {
     citations = out.passages.map((p) => ({ sourceType: p.sourceType, sourceId: p.sourceId, title: p.title, snippet: p.text.slice(0, 220), score: p.score }));
 
     for (const p of out.proposed) {
-      const [row] = await db
-        .insert(agentActionsTable)
-        .values({ userId: user.id, conversationId: conv.id, tool: p.tool, title: p.title, summary: p.summary, args: p.args, risk: p.risk })
-        .returning();
-      let action = row!;
+      let action = await createPendingAction({ userId: user.id, conversationId: conv.id, tool: p.tool, title: p.title, summary: p.summary, args: p.args, risk: p.risk });
       if (settings.autoApproveLowRiskActions && p.risk === "low") {
         action = await decide(action.id, user.id, "approve");
       }

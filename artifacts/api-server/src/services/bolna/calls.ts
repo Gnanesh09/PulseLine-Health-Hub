@@ -10,6 +10,7 @@ import { addTimelineEvent, loadPatient, patientContextText } from "../patient";
 import { toUser } from "../realtime";
 import { BolnaError, bolnaRequest, usableSlots } from "./client";
 import { ensureAgent, languageCode, languageLabel } from "./agent";
+import { createPendingAction } from "../agentActions";
 
 /** Bolna statuses after which nothing changes any more. */
 export const FINAL_STATUSES = ["completed", "no-answer", "busy", "failed", "canceled", "stopped", "error", "balance-low"];
@@ -548,7 +549,7 @@ export async function runCallTool(slot: number, name: string, body: Record<strin
     } catch {
       /* keep tool name */
     }
-    await db.insert(agentActionsTable).values({
+    await createPendingAction({
       userId: c.patientId,
       tool,
       title,

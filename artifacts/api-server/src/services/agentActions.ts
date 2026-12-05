@@ -1,5 +1,5 @@
-import { agentActionsTable, db } from "@workspace/db";
-import { and, eq } from "drizzle-orm";
+import { agentActionsTable, db, type AgentActionRow } from "@workspace/db";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { HttpError, notFound } from "../lib/http";
 import { executeTool, getTool } from "../ai/tools";
 
@@ -49,4 +49,34 @@ export async function decideAgentAction(actionId: number, userId: number, decisi
       .returning();
     return row!;
   }
+}
+
+type NewAction = typeof agentActionsTable.$inferInsert;
+
+/**
+ * Create a pending approval, unless the identical suggestion (same tool, title and
+ * arguments) is already waiting for this patient from the last day. Repeated calls or chats
+ * about the same symptom then show one card instead of a pile of copies.
+ */
+export async function createPendingAction(values: NewAction): Promise<AgentActionRow> {
+  const since = new Date(Date.now() - 24 * 3600_000);
+  const [existing] = await db
+    .select()
+    .from(agentActionsTable)
+    .where(
+      and(
+        eq(agentActionsTable.userId, values.userId),
+        eq(agentActionsTable.tool, values.tool),
+        eq(agentActionsTable.title, values.title),
+        // Same arguments too (jsonb equality ignores key order): two bookings with the same
+        // title but a different hospital or time are different requests.
+        sql`${agentActionsTable.args} = ${JSON.stringify(values.args ?? {})}::jsonb`,
+        eq(agentActionsTable.status, "pending"),
+        gt(agentActionsTable.createdAt, since),
+      ),
+    )
+    .limit(1);
+  if (existing) return existing;
+  const [row] = await db.insert(agentActionsTable).values(values).returning();
+  return row!;
 }

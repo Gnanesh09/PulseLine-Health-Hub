@@ -213,6 +213,7 @@ router.post("/org/scan", async (req, res): Promise<void> => {
   const me = currentUser(req);
   const org = await approvedOrg(me);
   const body = parseBody(ScanPatientBody, req);
+  if (!body.pulseId.trim()) throw new HttpError(400, "Enter or scan a Pulse ID");
   const pulseId = parsePulseId(body.pulseId);
   const [patient] = await db.select().from(usersTable).where(and(eq(usersTable.pulseId, pulseId), eq(usersTable.role, "patient")));
   if (!patient) throw new HttpError(404, `No patient found for ${pulseId}`);

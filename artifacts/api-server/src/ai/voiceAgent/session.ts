@@ -11,7 +11,7 @@ import {
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { env } from "../../config/env";
 import { logger } from "../../lib/logger";
-import { decideAgentAction } from "../../services/agentActions";
+import { createPendingAction, decideAgentAction } from "../../services/agentActions";
 import { toAction } from "../../services/serializers";
 import { getSettings } from "../../services/settings";
 import { ElevenLabsError, SCRIBE_REALTIME_MODEL, TTS_MODEL, currentVoiceName, scribeRealtimeUrl, speakable, ttsStream } from "../elevenlabs";
@@ -806,19 +806,15 @@ export class CallSession {
     } catch {
       /* keep the tool name */
     }
-    const [row] = await db
-      .insert(agentActionsTable)
-      .values({
-        userId: this.user.id,
-        conversationId: this.conversationId,
-        tool: toolName,
-        title,
-        summary: "Suggested on your PulseLine call. Say yes or tap Approve.",
-        args,
-        risk: tool.risk,
-      })
-      .returning();
-    let action: AgentActionRow = row!;
+    let action: AgentActionRow = await createPendingAction({
+      userId: this.user.id,
+      conversationId: this.conversationId,
+      tool: toolName,
+      title,
+      summary: "Suggested on your PulseLine call. Say yes or tap Approve.",
+      args,
+      risk: tool.risk,
+    });
     if (this.autoApproveLow && tool.risk === "low") {
       action = await decideAgentAction(action.id, this.user.id, "approve");
       this.afterDecision(action, "auto-approved (low risk)");

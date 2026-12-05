@@ -1,9 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { ShieldCheck } from "lucide-react";
 import {
@@ -48,8 +48,8 @@ function Shell({ children }: { children: ReactNode }) {
   const name = profile.data?.name;
 
   const approvals = pendingCount > 0 && (
-    <Link href="/app/ai?tab=approvals" data-testid="pill-pending-approvals" className="tap inline-flex h-9 items-center gap-1.5 rounded-full bg-warn-soft px-3 text-[13px] font-medium text-warn">
-      <ShieldCheck className="h-4 w-4" /> {pendingCount} to approve
+    <Link href="/app/ai?tab=approvals" data-testid="pill-pending-approvals" className="tap inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-warn-soft px-3 text-[13px] font-medium text-warn">
+      <ShieldCheck className="h-4 w-4 shrink-0" /> {pendingCount}<span className="max-[420px]:sr-only"> to approve</span>
     </Link>
   );
 
@@ -93,8 +93,8 @@ function Shell({ children }: { children: ReactNode }) {
       <div className="lg:pl-60">
         {/* Phone: slim top bar */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line/60 bg-canvas/90 px-4 backdrop-blur-xl lg:hidden" data-testid="bar-top">
-          <Wordmark size={26} />
-          <div className="flex items-center gap-2">
+          <div className="min-w-0 shrink"><Wordmark size={26} /></div>
+          <div className="flex shrink-0 items-center gap-2">
             <SosHeaderButton />
             {approvals}
             <Link href="/app/profile" data-testid="link-avatar" aria-label="Profile" className="grid h-11 w-11 place-items-center rounded-full">
@@ -127,8 +127,14 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 export default function PatientLayout({ children }: { children: ReactNode }) {
-  const { ready } = useAreaGuard("patient");
-  if (!ready) return <Loading />;
+  const { ready, user } = useAreaGuard("patient");
+  const router = useRouter();
+  // Same rule as the mobile app: a patient who hasn't finished setup goes back to onboarding.
+  const needsOnboarding = ready && !!user && !user.onboardingComplete;
+  useEffect(() => {
+    if (needsOnboarding) router.replace("/onboarding");
+  }, [needsOnboarding, router]);
+  if (!ready || needsOnboarding) return <Loading />;
   return (
     <SosProvider>
       <Shell>{children}</Shell>

@@ -151,7 +151,14 @@ export async function decideAppointment(orgId: number, userId: number, id: numbe
     .set({ status: decision, note: note?.slice(0, 300) || null, decidedById: userId, decidedAt: new Date() })
     .where(and(eq(appointmentsTable.id, id), eq(appointmentsTable.organizationId, orgId), eq(appointmentsTable.status, "requested")))
     .returning();
-  if (!a) throw new HttpError(409, "This request was already handled");
+  if (!a) {
+    const [exists] = await db
+      .select({ id: appointmentsTable.id })
+      .from(appointmentsTable)
+      .where(and(eq(appointmentsTable.id, id), eq(appointmentsTable.organizationId, orgId)));
+    if (!exists) throw new HttpError(404, "Appointment request not found");
+    throw new HttpError(409, "This request was already handled");
+  }
   const [o] = await db.select({ name: organizationsTable.name }).from(organizationsTable).where(eq(organizationsTable.id, orgId));
   await createNudge({
     patientId: a.patientId,

@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { agentActionsTable, db } from "@workspace/db";
 import { currentUser, requireArea } from "../middlewares/session";
 import { executeTool, getTool, TOOLS } from "../ai/tools";
+import { createPendingAction } from "../services/agentActions";
 
 /**
  * Model Context Protocol server (JSON-RPC 2.0 over Streamable HTTP, JSON
@@ -61,17 +62,14 @@ router.post("/mcp", requireArea("patient"), async (req, res): Promise<void> => {
             break;
           }
           if (tool.requiresApproval) {
-            const [a] = await db
-              .insert(agentActionsTable)
-              .values({
-                userId: user.id,
-                tool: tool.name,
-                title: tool.title ? tool.title(args) : tool.name,
-                summary: "Requested by an external assistant via MCP",
-                args,
-                risk: tool.risk,
-              })
-              .returning();
+            const a = await createPendingAction({
+              userId: user.id,
+              tool: tool.name,
+              title: tool.title ? tool.title(args) : tool.name,
+              summary: "Requested by an external assistant via MCP",
+              args,
+              risk: tool.risk,
+            });
             reply({ content: [{ type: "text", text: `Approval request #${a!.id} sent to the patient's PulseLine app.` }] });
           } else {
             const text = await executeTool(tool.name, { patientId: user.id, actorId: user.id }, args);

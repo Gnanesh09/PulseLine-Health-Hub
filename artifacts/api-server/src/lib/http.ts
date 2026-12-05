@@ -21,7 +21,9 @@ export function parseBody<T>(schema: ZodType<T>, req: Request): T {
   const result = schema.safeParse(req.body);
   if (!result.success) {
     const first = result.error.issues[0];
-    throw badRequest(first ? `${first.path.join(".") || "body"}: ${first.message}` : "Invalid body");
+    // Zod reports a bad date string as "expected date, received Date"; say what is wrong instead.
+    const msg = first && /expected date/i.test(first.message) ? "is not a valid date" : first?.message;
+    throw badRequest(first ? `${first.path.join(".") || "body"}: ${msg}` : "Invalid body");
   }
   return result.data;
 }
@@ -57,6 +59,18 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     res.status(400).json({
       error: req.path.includes("/records") ? "You can send up to 10 photos or PDFs at a time." : "Send one file at a time",
     });
+    return;
+  }
+  // Drizzle refuses an UPDATE with an empty SET (a PATCH body with no known fields).
+  if (err instanceof Error && err.message === "No values to set") {
+    res.status(400).json({ error: "Nothing to update" });
+    return;
+  }
+  // Postgres invalid input (bad enum value, out-of-range number): the client sent something we can't store.
+  const pgCode = (err as { code?: unknown; cause?: { code?: unknown } } | null)?.code ?? (err as { cause?: { code?: unknown } } | null)?.cause?.code;
+  if (pgCode === "22P02" || pgCode === "22003" || pgCode === "22007" || pgCode === "22008") {
+    (req.log ?? logger).warn({ err }, "Rejected invalid value");
+    res.status(400).json({ error: "One of the values isn't valid" });
     return;
   }
   (req.log ?? logger).error({ err }, "Unhandled error");

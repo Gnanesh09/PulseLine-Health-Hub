@@ -62,7 +62,12 @@ function EditSheet({ p, open, onOpenChange }: { p: PatientProfile; open: boolean
           <div className="mb-2 text-[14px] font-semibold text-ink">Home location</div>
           <LocationPicker value={home} onChange={setHome} inputClassName={fieldCls} />
         </div>
-        {inp("bloodGroup", "Blood group")}
+        <Field label="Blood group">
+          <select value={f.bloodGroup} onChange={(e) => setF({ ...f, bloodGroup: e.target.value })} className={fieldCls} data-testid="input-profile-bloodGroup">
+            <option value="">Not set</option>
+            {["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"].map((b) => <option key={b} value={b}>{b}</option>)}
+          </select>
+        </Field>
         <div className="grid grid-cols-2 gap-2">{inp("heightCm", "Height (cm)", { type: "number" })}{inp("weightKg", "Weight (kg)", { type: "number" })}</div>
         {inp("conditions", "Conditions", { placeholder: "Diabetes, Hypertension" })}
         {inp("allergies", "Allergies", { placeholder: "Penicillin" })}

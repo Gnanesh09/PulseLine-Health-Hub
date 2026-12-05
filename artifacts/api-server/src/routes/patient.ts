@@ -103,9 +103,36 @@ router.get("/me/profile", async (req, res): Promise<void> => {
   res.json(toProfile(user, profile));
 });
 
+const BLOOD_GROUPS = new Set(["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"]);
+
+/** Plain-English 400s for values the generated schema lets through. */
+function checkProfileValues(b: {
+  name?: string;
+  dateOfBirth?: Date;
+  bloodGroup?: string;
+  heightCm?: number;
+  weightKg?: number;
+  phone?: string;
+  emergencyContactPhone?: string;
+}) {
+  if (b.name !== undefined && !b.name.trim()) throw new HttpError(400, "Name can't be empty");
+  if (b.dateOfBirth) {
+    const t = b.dateOfBirth.getTime();
+    if (t > Date.now()) throw new HttpError(400, "Date of birth can't be in the future");
+    if (b.dateOfBirth.getUTCFullYear() < 1900) throw new HttpError(400, "Check the date of birth");
+  }
+  if (b.bloodGroup && !BLOOD_GROUPS.has(b.bloodGroup.trim().toUpperCase())) throw new HttpError(400, "Blood group must be one of A+, A-, B+, B-, O+, O-, AB+, AB-");
+  if (b.heightCm != null && (b.heightCm < 30 || b.heightCm > 260)) throw new HttpError(400, "Height should be between 30 and 260 cm");
+  if (b.weightKg != null && (b.weightKg < 1 || b.weightKg > 400)) throw new HttpError(400, "Weight should be between 1 and 400 kg");
+  for (const [label, v] of [["Phone", b.phone], ["Emergency phone", b.emergencyContactPhone]] as const) {
+    if (v && v.replace(/\D/g, "").length < 7) throw new HttpError(400, `${label} number looks too short`);
+  }
+}
+
 router.put("/me/profile", async (req, res): Promise<void> => {
   const me = currentUser(req);
   const body = parseBody(UpdateMyProfileBody, req);
+  checkProfileValues(body);
   const { name, phone, dateOfBirth, homeLocation, ...rest } = body;
   if (name !== undefined || phone !== undefined) {
     await db
@@ -113,13 +140,17 @@ router.put("/me/profile", async (req, res): Promise<void> => {
       .set({ ...(name !== undefined ? { name: name.trim() } : {}), ...(phone !== undefined ? { phone } : {}) })
       .where(eq(usersTable.id, me.id));
   }
+  if (rest.bloodGroup) rest.bloodGroup = rest.bloodGroup.trim().toUpperCase();
   const dob = dateOfBirth ? new Date(dateOfBirth).toISOString().slice(0, 10) : undefined;
   const patch = { ...rest, ...(dob ? { dateOfBirth: dob } : {}), ...homePatch(homeLocation) };
   const { profile: before } = await loadPatient(me.id);
-  await db
-    .insert(patientProfilesTable)
-    .values({ userId: me.id, ...patch })
-    .onConflictDoUpdate({ target: patientProfilesTable.userId, set: patch });
+  // A name/phone-only edit leaves nothing to set on the profile row (an empty SET is an SQL error).
+  if (Object.keys(patch).length > 0) {
+    await db
+      .insert(patientProfilesTable)
+      .values({ userId: me.id, ...patch })
+      .onConflictDoUpdate({ target: patientProfilesTable.userId, set: patch });
+  }
   if (patch.onboardingComplete && !before?.onboardingComplete) {
     await addTimelineEvent({
       patientId: me.id,
@@ -305,12 +336,39 @@ router.get("/patient/medications", async (req, res): Promise<void> => {
   res.json(rows.map(toMedication));
 });
 
-const validTimes = (t?: string[]) => (t ?? []).filter((x) => /^\d{1,2}:\d{2}$/.test(x)).map((x) => x.padStart(5, "0"));
+/** "8:00", "08:00", "8 pm", "8:30 AM" -> "HH:MM" (24 h), or null when it isn't a real time. */
+function normTime(raw: string): string | null {
+  const m = /^\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*$/i.exec(raw);
+  if (!m) return null;
+  let h = Number(m[1]);
+  const min = Number(m[2] ?? 0);
+  const ap = m[3]?.toLowerCase();
+  if (ap) {
+    if (h < 1 || h > 12) return null;
+    h = (h % 12) + (ap === "pm" ? 12 : 0);
+  } else if (m[2] === undefined) return null;
+  if (h > 23 || min > 59) return null;
+  return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+}
+/** Lenient: drops anything that isn't a time (used for AI-extracted medicines). */
+const validTimes = (t?: string[]) => (t ?? []).map(normTime).filter((x): x is string => !!x);
+/** Strict: a time the patient typed wrong is a 400, not silently dropped. */
+function typedTimes(t?: string[]) {
+  const out: string[] = [];
+  for (const x of t ?? []) {
+    if (!x.trim()) continue;
+    const v = normTime(x);
+    if (!v) throw new HttpError(400, `"${x}" isn't a time. Use 24-hour times like 08:00, 20:30`);
+    out.push(v);
+  }
+  return Array.from(new Set(out)).sort();
+}
 const dateOnly = (d?: string | Date) => (d ? new Date(d).toISOString().slice(0, 10) : null);
 
 router.post("/patient/medications", async (req, res): Promise<void> => {
   const me = currentUser(req);
   const body = parseBody(CreateMedicationBody, req);
+  if (!body.name.trim()) throw new HttpError(400, "Enter the medicine name");
   const [row] = await db
     .insert(medicationsTable)
     .values({
@@ -318,7 +376,7 @@ router.post("/patient/medications", async (req, res): Promise<void> => {
       name: body.name.trim(),
       dosage: body.dosage ?? null,
       frequency: body.frequency ?? null,
-      times: validTimes(body.times),
+      times: typedTimes(body.times),
       instructions: body.instructions ?? null,
       prescribedBy: body.prescribedBy ?? null,
       startDate: dateOnly(body.startDate) ?? new Date().toISOString().slice(0, 10),
@@ -344,7 +402,7 @@ router.patch("/patient/medications/:id", async (req, res): Promise<void> => {
   const body = parseBody(UpdateMedicationBody, req);
   const [row] = await db
     .update(medicationsTable)
-    .set({ ...body, ...(body.times ? { times: validTimes(body.times) } : {}) })
+    .set({ ...body, ...(body.times ? { times: typedTimes(body.times) } : {}) })
     .where(and(eq(medicationsTable.id, idParam(req)), eq(medicationsTable.patientId, me.id)))
     .returning();
   if (!row) throw notFound("Medication not found");

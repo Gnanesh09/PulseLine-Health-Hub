@@ -24,7 +24,9 @@ FROM deps AS web-build
 # Next.js bakes rewrites at build time: /api/* is proxied to this URL.
 ARG API_INTERNAL_URL=http://api:8080
 ENV API_INTERNAL_URL=$API_INTERNAL_URL NODE_ENV=production
-RUN pnpm --filter @workspace/web run build \
+# next build type-checks through project references, so the shared libs' .d.ts must exist first.
+RUN pnpm run typecheck:libs \
+ && pnpm --filter @workspace/web run build \
  && cp -r artifacts/web/.next/static artifacts/web/.next/standalone/artifacts/web/.next/static \
  && cp -r artifacts/web/public artifacts/web/.next/standalone/artifacts/web/public
 

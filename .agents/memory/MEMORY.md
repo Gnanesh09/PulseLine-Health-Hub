@@ -7,3 +7,4 @@
 - [Mobile app](mobile-app.md) — bearer auth, authed images, WebView live call, web feature parity rule, fonts, CDP screenshots, Expo FormData.
 - [Bolna phone calls](bolna-calls.md) — verified numbers only on trial; never retry an unknown-outcome call on another key; guarded status updates.
 - [Map location picker](location-picker.md) — GPS > home pin > old GPS > city; geocode only via API proxy; react-native-maps only in .native files; headless verify tips.
+- [API validation + dedupe](api-validation.md) — empty PATCH is 400; approvals dedupe on tool+title+args; superseded SOS alerts never resurface.
