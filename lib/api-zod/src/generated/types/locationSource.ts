@@ -6,11 +6,15 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type NearbyHospitalsLocationSource = typeof NearbyHospitalsLocationSource[keyof typeof NearbyHospitalsLocationSource];
+/**
+ * gps = live phone/browser location, home = saved map point, profile = last known GPS, city = city centre
+ */
+export type LocationSource = typeof LocationSource[keyof typeof LocationSource];
 
 
-export const NearbyHospitalsLocationSource = {
+export const LocationSource = {
   gps: 'gps',
+  home: 'home',
   profile: 'profile',
   city: 'city',
   none: 'none',

@@ -15,6 +15,7 @@ import {
 } from "@workspace/api-client-react";
 import { useAreaGuard } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { LocationPicker, emptyLocation, fromProfile, homeLocationPayload, type PickedLocation } from "@/components/location/location-picker";
 import { Chip, Field, GlobalKeyframes, PulseGlyph, errMsg, fieldCls } from "@/components/patient/kit";
 import { useToast } from "@/hooks/use-toast";
 
@@ -25,7 +26,7 @@ const LANGS = ["English", "Hindi", "Tamil", "Telugu", "Bengali", "Marathi", "Kan
 const TOTAL = 10;
 
 type Form = {
-  dateOfBirth: string; gender: string; city: string; state: string; pincode: string; language: string;
+  dateOfBirth: string; gender: string; home: PickedLocation; language: string;
   bloodGroup: string; heightCm: string; weightKg: string; conditions: string[]; hasAllergies: boolean | null;
   allergies: string[]; emergencyContactName: string; emergencyContactPhone: string;
 };
@@ -54,7 +55,7 @@ export default function OnboardingPage() {
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
   const init = useRef(false);
-  const [f, setF] = useState<Form>({ dateOfBirth: "", gender: "", city: "", state: "", pincode: "", language: "English", bloodGroup: "", heightCm: "", weightKg: "", conditions: [], hasAllergies: null, allergies: [], emergencyContactName: "", emergencyContactPhone: "" });
+  const [f, setF] = useState<Form>({ dateOfBirth: "", gender: "", home: emptyLocation, language: "English", bloodGroup: "", heightCm: "", weightKg: "", conditions: [], hasAllergies: null, allergies: [], emergencyContactName: "", emergencyContactPhone: "" });
   const upd = useUpdateMyProfile();
 
   useEffect(() => {
@@ -66,7 +67,7 @@ export default function OnboardingPage() {
     const saved = p.onboardingStep === 1 && !p.dateOfBirth ? 0 : p.onboardingStep || 0;
     setStep(Math.min(Math.max(saved, 0), TOTAL - 1));
     setF((o) => ({
-      ...o, dateOfBirth: p.dateOfBirth?.slice(0, 10) || "", gender: p.gender || "", city: p.city || "", state: p.state || "", pincode: p.pincode || "",
+      ...o, dateOfBirth: p.dateOfBirth?.slice(0, 10) || "", gender: p.gender || "", home: fromProfile(p),
       language: p.language || "English", bloodGroup: p.bloodGroup || "", heightCm: p.heightCm?.toString() || "", weightKg: p.weightKg?.toString() || "",
       conditions: p.conditions || [], hasAllergies: p.hasAllergies ?? null, allergies: p.allergies || [],
       emergencyContactName: p.emergencyContactName || "", emergencyContactPhone: p.emergencyContactPhone || "",
@@ -77,7 +78,10 @@ export default function OnboardingPage() {
     switch (s) {
       case 0: return { dateOfBirth: f.dateOfBirth || undefined };
       case 1: return { gender: f.gender || undefined };
-      case 2: return { city: f.city || undefined, state: f.state || undefined, pincode: f.pincode || undefined };
+      case 2: return {
+        city: f.home.city.trim() || undefined, state: f.home.state.trim() || undefined, pincode: f.home.pincode || undefined,
+        homeLocation: homeLocationPayload(f.home),
+      };
       case 3: return { language: f.language || undefined };
       case 4: return { bloodGroup: f.bloodGroup || undefined };
       case 5: return { heightCm: f.heightCm ? Number(f.heightCm) : undefined, weightKg: f.weightKg ? Number(f.weightKg) : undefined };
@@ -132,14 +136,11 @@ export default function OnboardingPage() {
       skippable: true,
     },
     {
-      q: "Where do you live?",
+      q: "Your home location",
       body: (
         <div className="space-y-4">
-          <Field label="City"><input value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} placeholder="Pune" className={fieldCls} data-testid="input-city" /></Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="State"><input value={f.state} onChange={(e) => setF({ ...f, state: e.target.value })} placeholder="Maharashtra" className={fieldCls} data-testid="input-state" /></Field>
-            <Field label="Pincode"><input inputMode="numeric" maxLength={6} value={f.pincode} onChange={(e) => setF({ ...f, pincode: e.target.value.replace(/\D/g, "") })} placeholder="411001" className={fieldCls} data-testid="input-pincode" /></Field>
-          </div>
+          <p className="-mt-3 text-[14px] text-ink-3">So an SOS reaches the hospitals nearest your door, and distances are measured from home.</p>
+          <LocationPicker value={f.home} onChange={(home) => setF((o) => ({ ...o, home }))} inputClassName={fieldCls} />
         </div>
       ),
       skippable: true,

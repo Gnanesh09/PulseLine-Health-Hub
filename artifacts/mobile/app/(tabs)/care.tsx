@@ -32,7 +32,15 @@ export default function CareScreen() {
 
   const source = hospitals.data?.locationSource;
   const where =
-    source === 'gps' ? 'Sorted by distance from you' : source === 'profile' || source === 'city' ? 'Near the city on your profile' : 'Hospitals on PulseLine';
+    source === 'gps'
+      ? 'Distances from where you are now'
+      : source === 'home'
+        ? 'Distances from your home pin'
+        : source === 'profile'
+          ? 'Distances from your last known location'
+          : source === 'city'
+            ? 'Distances from your city centre'
+            : 'Hospitals on PulseLine';
 
   return (
     <Screen
@@ -195,7 +203,7 @@ export default function CareScreen() {
       ) : hospitals.isError ? (
         <ErrorState message={errorMessage(hospitals.error)} onRetry={() => hospitals.refetch()} />
       ) : !hospitals.data?.hospitals.length ? (
-        <EmptyState art="care" title="No hospitals found" body="Add your city on your profile so we can find hospitals near you." />
+        <EmptyState art="care" title="No hospitals found" body="Set your home location on your profile so we can find hospitals near you." />
       ) : (
         <View style={{ gap: space.md }}>
           {hospitals.data.hospitals.map((h, i) => (

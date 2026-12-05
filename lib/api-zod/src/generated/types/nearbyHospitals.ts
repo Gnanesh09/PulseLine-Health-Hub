@@ -6,9 +6,15 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { HospitalCard } from './hospitalCard';
-import type { NearbyHospitalsLocationSource } from './nearbyHospitalsLocationSource';
+import type { LocationSource } from './locationSource';
+import type { NearbyHospitalsOrigin } from './nearbyHospitalsOrigin';
 
 export interface NearbyHospitals {
-  locationSource: NearbyHospitalsLocationSource;
+  locationSource: LocationSource;
+  /**
+     * The point distances were measured from (null when unknown).
+     * @nullable
+     */
+  origin?: NearbyHospitalsOrigin;
   hospitals: HospitalCard[];
 }

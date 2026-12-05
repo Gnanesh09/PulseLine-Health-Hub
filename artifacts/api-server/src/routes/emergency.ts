@@ -82,7 +82,11 @@ router.get("/patient/hospitals/nearby", async (req, res): Promise<void> => {
   const type = queryString(req, "type");
   const from = await locatePatient(me.id, gps);
   const list = await nearbyOrganizations(from, { types: type ? [type] : undefined, limit: 20 });
-  res.json({ locationSource: from?.source ?? "none", hospitals: list.map((n) => toHospitalCard(n.org, n.distanceKm)) });
+  res.json({
+    locationSource: from?.source ?? "none",
+    origin: from ? { latitude: from.lat, longitude: from.lng } : null,
+    hospitals: list.map((n) => toHospitalCard(n.org, n.distanceKm)),
+  });
 });
 
 router.get("/patient/hospitals/:id/slots", async (req, res): Promise<void> => {

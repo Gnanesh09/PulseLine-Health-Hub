@@ -44,6 +44,7 @@ import {
   toTimelineEvent,
 } from "../services/serializers";
 import { getSettings } from "../services/settings";
+import { validLatLng } from "../services/geo";
 import { submitCareRequest } from "../ai/tools";
 import { ageFromDob } from "../lib/http";
 
@@ -83,6 +84,20 @@ const BANNERS = [
 ];
 
 // ---------- profile ----------
+/** The home spot picked on the map. `null` clears it; omitted leaves it alone. */
+function homePatch(h: { latitude: number; longitude: number; accuracyM?: number; address?: string } | null | undefined) {
+  if (h === undefined) return {};
+  if (h === null) return { homeLatitude: null, homeLongitude: null, homeAccuracyM: null, homeAddress: null };
+  const point = validLatLng(h.latitude, h.longitude);
+  if (!point) throw new HttpError(400, "That location doesn't look right");
+  return {
+    homeLatitude: point.lat,
+    homeLongitude: point.lng,
+    homeAccuracyM: h.accuracyM != null ? Math.round(h.accuracyM) : null,
+    homeAddress: h.address?.trim() || null,
+  };
+}
+
 router.get("/me/profile", async (req, res): Promise<void> => {
   const { user, profile } = await loadPatient(currentUser(req).id);
   res.json(toProfile(user, profile));
@@ -91,7 +106,7 @@ router.get("/me/profile", async (req, res): Promise<void> => {
 router.put("/me/profile", async (req, res): Promise<void> => {
   const me = currentUser(req);
   const body = parseBody(UpdateMyProfileBody, req);
-  const { name, phone, dateOfBirth, ...rest } = body;
+  const { name, phone, dateOfBirth, homeLocation, ...rest } = body;
   if (name !== undefined || phone !== undefined) {
     await db
       .update(usersTable)
@@ -99,7 +114,7 @@ router.put("/me/profile", async (req, res): Promise<void> => {
       .where(eq(usersTable.id, me.id));
   }
   const dob = dateOfBirth ? new Date(dateOfBirth).toISOString().slice(0, 10) : undefined;
-  const patch = { ...rest, ...(dob ? { dateOfBirth: dob } : {}) };
+  const patch = { ...rest, ...(dob ? { dateOfBirth: dob } : {}), ...homePatch(homeLocation) };
   const { profile: before } = await loadPatient(me.id);
   await db
     .insert(patientProfilesTable)

@@ -5,6 +5,7 @@
  * PulseLine API — one connected healthcare highway for patients, organizations and the PulseLine admin.
  * OpenAPI spec version: 0.1.0
  */
+import type { HomeLocationInput } from './homeLocationInput';
 
 export interface PatientProfileUpdate {
   name?: string;
@@ -17,6 +18,7 @@ export interface PatientProfileUpdate {
   city?: string;
   state?: string;
   pincode?: string;
+  homeLocation?: HomeLocationInput | null;
   language?: string;
   conditions?: string[];
   allergies?: string[];

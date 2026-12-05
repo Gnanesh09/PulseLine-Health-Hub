@@ -7,7 +7,9 @@ import { and, eq, inArray } from "drizzle-orm";
  * (haversine) instead of needing PostGIS.
  */
 export type LatLng = { lat: number; lng: number };
-export type LocatedPoint = LatLng & { source: "gps" | "profile" | "city" | "none" };
+/** gps = live fix sent now, home = map point the patient saved, profile = last live fix, city = city centre. */
+export type LocationSource = "gps" | "home" | "profile" | "city" | "none";
+export type LocatedPoint = LatLng & { source: Exclude<LocationSource, "none"> };
 
 const CITY_CENTRES: Record<string, LatLng> = {
   pune: { lat: 18.5204, lng: 73.8567 },
@@ -79,10 +81,15 @@ export function directionsUrl(o: Pick<OrganizationRow, "latitude" | "longitude" 
 }
 
 /**
- * Best-known patient location: fresh GPS > saved last location > profile city centre.
+ * Best-known patient location: live GPS (sent now, or a fix from the last
+ * LIVE_FIX_MS) > the home point saved on the map > an older GPS fix > the
+ * profile city centre.
  * Demo personas live in the seeded Pune network, so the viewer's real GPS is
  * ignored for them; otherwise a judge in another city would alert nobody nearby.
  */
+/** A GPS fix the app sent this recently still counts as "where the patient is now". */
+const LIVE_FIX_MS = 15 * 60_000;
+
 export async function locatePatient(patientId: number, gps?: LatLng | null): Promise<LocatedPoint | null> {
   if (gps) {
     const [u] = await db.select({ isDemo: usersTable.isDemo }).from(usersTable).where(eq(usersTable.id, patientId));
@@ -96,6 +103,10 @@ export async function locatePatient(patientId: number, gps?: LatLng | null): Pro
     return { ...gps, source: "gps" };
   }
   const [p] = await db.select().from(patientProfilesTable).where(eq(patientProfilesTable.userId, patientId));
+  const lastFix = p?.lastLatitude != null && p.lastLongitude != null ? { lat: p.lastLatitude, lng: p.lastLongitude } : null;
+  const fixAge = p?.locationUpdatedAt ? Date.now() - p.locationUpdatedAt.getTime() : Infinity;
+  if (lastFix && fixAge <= LIVE_FIX_MS) return { ...lastFix, source: "gps" };
+  if (p?.homeLatitude != null && p.homeLongitude != null) return { lat: p.homeLatitude, lng: p.homeLongitude, source: "home" };
   if (p?.lastLatitude != null && p.lastLongitude != null) return { lat: p.lastLatitude, lng: p.lastLongitude, source: "profile" };
   const c = cityCentre(p?.city);
   return c ? { ...c, source: "city" } : null;

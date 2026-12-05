@@ -33,8 +33,11 @@ export const organizationsTable = pgTable("organizations", {
   city: text("city").notNull(),
   state: text("state"),
   adminName: text("admin_name"),
+  pincode: text("pincode"),
+  // Exact spot picked on the map at sign-up (or seeded); used for distance and SOS dispatch.
   latitude: real("latitude"),
   longitude: real("longitude"),
+  locationAccuracyM: real("location_accuracy_m"),
   open24x7: boolean("open_24x7").notNull().default(false),
   opensAt: text("opens_at"), // "HH:mm" in Asia/Kolkata, null when open24x7
   closesAt: text("closes_at"),
@@ -85,6 +88,12 @@ export const patientProfilesTable = pgTable("patient_profiles", {
   emergencyContactName: text("emergency_contact_name"),
   emergencyContactPhone: text("emergency_contact_phone"),
   preferredOrganizationId: integer("preferred_organization_id"),
+  // Home point the patient chose on the map (GPS + draggable pin), preferred over the city centre.
+  homeLatitude: real("home_latitude"),
+  homeLongitude: real("home_longitude"),
+  homeAccuracyM: real("home_accuracy_m"),
+  homeAddress: text("home_address"),
+  // Last live GPS fix the apps sent.
   lastLatitude: real("last_latitude"),
   lastLongitude: real("last_longitude"),
   locationUpdatedAt: timestamp("location_updated_at", { withTimezone: true }),

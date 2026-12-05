@@ -17,6 +17,7 @@ import {
   type PatientProfile,
 } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
+import { LocationPicker, fromProfile, homeLocationPayload, type PickedLocation } from "@/components/location/location-picker";
 import { PhoneCallPanel } from "@/components/patient/phone-calls";
 import { BottomSheet, ErrorState, Field, ListGroup, PageHeader, PillButton, RowsSkeleton, SectionHeader, Shimmer, errMsg, fieldCls } from "@/components/patient/kit";
 
@@ -24,11 +25,12 @@ function EditSheet({ p, open, onOpenChange }: { p: PatientProfile; open: boolean
   const qc = useQueryClient();
   const { toast } = useToast();
   const [f, setF] = useState({
-    name: p.name, phone: p.phone || "", city: p.city || "", state: p.state || "", pincode: p.pincode || "",
+    name: p.name, phone: p.phone || "",
     bloodGroup: p.bloodGroup || "", heightCm: p.heightCm?.toString() || "", weightKg: p.weightKg?.toString() || "",
     conditions: p.conditions.join(", "), allergies: p.allergies.join(", "),
     emergencyContactName: p.emergencyContactName || "", emergencyContactPhone: p.emergencyContactPhone || "",
   });
+  const [home, setHome] = useState<PickedLocation>(() => fromProfile(p));
   const upd = useUpdateMyProfile({
     mutation: {
       onSuccess: () => { qc.invalidateQueries({ queryKey: getGetMyProfileQueryKey() }); qc.invalidateQueries({ queryKey: getGetPulseCardQueryKey() }); toast({ title: "Profile saved" }); onOpenChange(false); },
@@ -40,7 +42,9 @@ function EditSheet({ p, open, onOpenChange }: { p: PatientProfile; open: boolean
     e.preventDefault();
     const allergies = list(f.allergies);
     upd.mutate({ data: {
-      name: f.name, phone: f.phone || undefined, city: f.city || undefined, state: f.state || undefined, pincode: f.pincode || undefined,
+      name: f.name, phone: f.phone || undefined,
+      city: home.city.trim() || undefined, state: home.state.trim() || undefined, pincode: home.pincode || undefined,
+      homeLocation: homeLocationPayload(home),
       bloodGroup: f.bloodGroup || undefined, heightCm: f.heightCm ? Number(f.heightCm) : undefined, weightKg: f.weightKg ? Number(f.weightKg) : undefined,
       conditions: list(f.conditions), allergies, hasAllergies: allergies.length > 0,
       emergencyContactName: f.emergencyContactName || undefined, emergencyContactPhone: f.emergencyContactPhone || undefined,
@@ -54,8 +58,10 @@ function EditSheet({ p, open, onOpenChange }: { p: PatientProfile; open: boolean
       <form onSubmit={submit} className="space-y-3">
         {inp("name", "Name")}
         {inp("phone", "Phone", { type: "tel" })}
-        <div className="grid grid-cols-2 gap-2">{inp("city", "City")}{inp("state", "State")}</div>
-        {inp("pincode", "Pincode")}
+        <div className="pt-1">
+          <div className="mb-2 text-[14px] font-semibold text-ink">Home location</div>
+          <LocationPicker value={home} onChange={setHome} inputClassName={fieldCls} />
+        </div>
         {inp("bloodGroup", "Blood group")}
         <div className="grid grid-cols-2 gap-2">{inp("heightCm", "Height (cm)", { type: "number" })}{inp("weightKg", "Weight (kg)", { type: "number" })}</div>
         {inp("conditions", "Conditions", { placeholder: "Diabetes, Hypertension" })}
@@ -148,7 +154,7 @@ export default function ProfilePage() {
           <InfoRow label="Age" value={p.age ? `${p.age} years` : null} />
           <InfoRow label="Gender" value={p.gender ? <span className="capitalize">{p.gender}</span> : null} />
           <InfoRow label="Height · Weight" value={p.heightCm || p.weightKg ? `${p.heightCm ?? "–"} cm · ${p.weightKg ?? "–"} kg` : null} />
-          <InfoRow label="Location" value={[p.city, p.state, p.pincode].filter(Boolean).join(", ") || null} />
+          <InfoRow label="Home" value={[p.homeLocation?.address, p.city, p.state, p.pincode].filter(Boolean).join(", ") || null} testId="text-home-location" trailing={p.homeLocation ? <span className="shrink-0 rounded-full bg-[#e6f6ec] px-2 py-0.5 text-[11px] font-medium text-[#1f7a43]" data-testid="badge-home-pinned">On map</span> : undefined} />
           <InfoRow label="Language" value={p.language} />
         </ListGroup>
       </section>

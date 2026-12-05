@@ -158,7 +158,7 @@ export function NearbyHospitals({ limit, type, bookReason, elevated }: { limit?:
   return (
     <div className="space-y-2.5" data-testid="list-nearby-hospitals">
       <div className="flex items-center justify-between px-1 text-[12px] text-muted-foreground">
-        <span>{src === "gps" ? "Sorted by distance from you" : src === "profile" ? "Sorted from your last known location" : src === "city" ? "Sorted from your city centre" : "Add your location to sort by distance"}</span>
+        <span>{src === "gps" ? "Distances from where you are now" : src === "home" ? "Distances from your home pin" : src === "profile" ? "Distances from your last known location" : src === "city" ? "Distances from your city centre" : "Add your location to sort by distance"}</span>
         <button onClick={useMyLocation} disabled={locating} className="inline-flex items-center gap-1 font-medium text-[#c4281a]" data-testid="button-use-location">
           {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />} Use my location
         </button>

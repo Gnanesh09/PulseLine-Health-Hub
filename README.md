@@ -94,6 +94,7 @@ How it works: the browser streams 16 kHz PCM from an AudioWorklet (echo cancella
 - **AI quick prompts (nudges)**: short questions and suggestions from the agents; important ones come back if dismissed.
 - **Organizations**: hospitals, clinics, diagnostic centres and pharmacies sign up and are approved by PulseLine. Staff management, QR check-in, AI patient brief, doctor Q&A, closing summaries, care-request inbox ordered by urgency.
 - **Emergency SOS**: hold-to-talk voice SOS with GPS, triaged by safety rules first, offered to the nearest 24x7 hospitals in parallel (first to accept wins, declines and timeouts roll over), live status over WebSocket with polling fallback, full-screen alarm in the hospital portal. Nearby hospitals with call, directions and appointment booking.
+- **Map location picker**: patients (onboarding and Edit profile, web and app) and organizations (sign-up) set their exact spot with GPS, address search or a draggable pin on an OpenStreetMap map; the address fields fill in from the pin. Distances and SOS dispatch use live GPS first, then the saved home pin, then the last GPS fix, then the city centre. No map key is needed: address search goes through the API's rate-limited, cached proxy to OpenStreetMap Nominatim (`NOMINATIM_URL` can point at your own instance).
 - **Admin console**: test/production mode (stored in the database), organization approvals, users, server-driven UI editor, AI observability (runs, steps, tool calls, tokens, cost, latency, model fallbacks) and evals with an LLM judge.
 - **MCP server**: `POST /api/mcp` exposes the patient's tools to external assistants (Claude Desktop, IDEs). Write tools only create approval requests.
 
@@ -144,6 +145,7 @@ All variables are optional; see [`.env.example`](.env.example).
 | `BOLNA_API_KEY_1`, `_2`, `_3` | Real AI phone calls to the patient's phone, rotating across accounts |
 | `PULSELINE_PUBLIC_URL` | Public https address: live tools and status webhook during phone calls |
 | `PULSELINE_ADMIN_PASSWORD` | Admin login; required to enable production mode |
+| `NOMINATIM_URL` | Optional: your own Nominatim server for address search (defaults to the public OpenStreetMap one) |
 | `SESSION_SECRET` | Signs sessions (a dev default is used if unset) |
 | `DATABASE_URL` | Postgres (provided by docker compose) |
 

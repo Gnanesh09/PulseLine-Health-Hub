@@ -23,6 +23,14 @@ export interface Organization {
   /** @nullable */
   state?: string | null;
   /** @nullable */
+  pincode?: string | null;
+  /** @nullable */
+  latitude?: number | null;
+  /** @nullable */
+  longitude?: number | null;
+  /** @nullable */
+  locationAccuracyM?: number | null;
+  /** @nullable */
   adminName?: string | null;
   /** @nullable */
   reviewNote?: string | null;

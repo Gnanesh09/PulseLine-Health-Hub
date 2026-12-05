@@ -185,7 +185,7 @@ function OfferAlert({ o, onDone, queueCount }: { o: EmergencyOffer; onDone: () =
         <PatientFacts o={o} />
         {o.location && (
           <a href={o.location.mapsUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#c4281a] underline">
-            <MapPin className="h-4 w-4" /> Patient location ({o.location.source === "gps" ? "live GPS" : o.location.source === "profile" ? "last known" : "city centre"})
+            <MapPin className="h-4 w-4" /> Patient location ({o.location.source === "gps" ? "live GPS" : o.location.source === "home" ? "home pin" : o.location.source === "profile" ? "last known" : "city centre"})
           </a>
         )}
         {err && <div className="rounded-xl bg-[#ffe5df] px-3 py-2 text-[13px] text-[#8f1d12]">{err}</div>}

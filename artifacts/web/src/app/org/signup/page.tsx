@@ -7,6 +7,7 @@ import { Building2, Stethoscope, Microscope, Pill as PillIcon, CheckCircle2, Arr
 import { useSignupOrganization, type OrganizationType } from "@workspace/api-client-react";
 import { Wordmark, PulseTrace, field, btn, errMsg } from "@/components/org/kit";
 import { cn } from "@/lib/utils";
+import { LocationPicker, emptyLocation, hasPoint, type PickedLocation } from "@/components/location/location-picker";
 
 const TYPES: { id: OrganizationType; label: string; icon: typeof Building2; sub: string }[] = [
   { id: "hospital", label: "Hospital", icon: Building2, sub: "Multi-department care" },
@@ -18,7 +19,8 @@ const TYPES: { id: OrganizationType; label: string; icon: typeof Building2; sub:
 export default function OrgSignupPage() {
   const signup = useSignupOrganization();
   const [type, setType] = useState<OrganizationType>("hospital");
-  const [f, setF] = useState({ organizationName: "", registrationNumber: "", email: "", phone: "", address: "", city: "", state: "", adminName: "", password: "" });
+  const [f, setF] = useState({ organizationName: "", registrationNumber: "", email: "", phone: "", adminName: "", password: "" });
+  const [place, setPlace] = useState<PickedLocation>(emptyLocation);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF((p) => ({ ...p, [k]: e.target.value }));
@@ -26,8 +28,25 @@ export default function OrgSignupPage() {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!hasPoint(place)) {
+      setError("Drop a pin on your organization's location so patients nearby can find you.");
+      return;
+    }
     signup.mutate(
-      { data: { ...f, type, registrationNumber: f.registrationNumber || undefined, address: f.address || undefined, state: f.state || undefined } },
+      {
+        data: {
+          ...f,
+          type,
+          registrationNumber: f.registrationNumber || undefined,
+          address: place.address.trim() || undefined,
+          city: place.city.trim(),
+          state: place.state.trim() || undefined,
+          pincode: place.pincode || undefined,
+          latitude: place.latitude!,
+          longitude: place.longitude!,
+          locationAccuracyM: place.accuracyM ?? undefined,
+        },
+      },
       { onSuccess: () => setDone(true), onError: (err) => setError(errMsg(err)) },
     );
   };
@@ -82,9 +101,11 @@ export default function OrgSignupPage() {
                   <label className="sm:col-span-2"><L>Organization name</L><input required className={field} value={f.organizationName} onChange={set("organizationName")} placeholder="Sahyadri Heart Clinic" data-testid="input-org-name" /></label>
                   <label><L>Registration number</L><input className={field} value={f.registrationNumber} onChange={set("registrationNumber")} placeholder="MH/CE/2019/04417" data-testid="input-reg" /></label>
                   <label><L>Phone</L><input required className={field} value={f.phone} onChange={set("phone")} placeholder="+91 98201 44610" data-testid="input-phone" /></label>
-                  <label className="sm:col-span-2"><L>Address</L><input className={field} value={f.address} onChange={set("address")} placeholder="2nd floor, Prabhat Road" data-testid="input-address" /></label>
-                  <label><L>City</L><input required className={field} value={f.city} onChange={set("city")} placeholder="Pune" data-testid="input-city" /></label>
-                  <label><L>State</L><input className={field} value={f.state} onChange={set("state")} placeholder="Maharashtra" data-testid="input-state" /></label>
+                </div>
+                <div>
+                  <div className="text-sm font-semibold">Location</div>
+                  <p className="mb-3 text-xs text-ink-3">Patients nearby and emergency SOS alerts are matched by this exact spot. Stand inside the building and use your location, or search and drag the pin.</p>
+                  <LocationPicker value={place} onChange={setPlace} inputClassName={field} label={(t) => <L>{t}</L>} pinLabel="building" required />
                 </div>
                 <div className="rounded-2xl border border-[#ffe3a3] bg-[#fffaf0] p-5">
                   <div className="mb-4 text-sm font-semibold text-[#7a5200]">Organization admin login</div>

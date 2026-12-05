@@ -49,6 +49,10 @@ export function toProfile(u: UserRow, p: PatientProfileRow | undefined | null) {
     city: p?.city ?? null,
     state: p?.state ?? null,
     pincode: p?.pincode ?? null,
+    homeLocation:
+      p?.homeLatitude != null && p.homeLongitude != null
+        ? { latitude: p.homeLatitude, longitude: p.homeLongitude, accuracyM: p.homeAccuracyM, address: p.homeAddress }
+        : null,
     language: p?.language ?? null,
     conditions: p?.conditions ?? [],
     allergies: p?.allergies ?? [],
@@ -73,6 +77,10 @@ export function toOrganization(o: OrganizationRow, staffCount = 0) {
     address: o.address,
     city: o.city,
     state: o.state,
+    pincode: o.pincode,
+    latitude: o.latitude,
+    longitude: o.longitude,
+    locationAccuracyM: o.locationAccuracyM,
     adminName: o.adminName,
     reviewNote: o.reviewNote,
     staffCount,

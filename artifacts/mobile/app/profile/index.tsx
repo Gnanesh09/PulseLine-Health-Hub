@@ -50,7 +50,7 @@ export default function ProfileScreen() {
     { icon: 'droplet' as const, label: 'Blood group', value: p.bloodGroup ?? '' },
     { icon: 'maximize-2' as const, label: 'Height', value: p.heightCm ? `${p.heightCm} cm` : '' },
     { icon: 'bar-chart' as const, label: 'Weight', value: p.weightKg ? `${p.weightKg} kg` : '' },
-    { icon: 'map-pin' as const, label: 'City', value: [p.city, p.state, p.pincode].filter(Boolean).join(', ') },
+    { icon: 'map-pin' as const, label: p.homeLocation ? 'Home (pinned)' : 'Home', value: [p.homeLocation?.address, p.city, p.state, p.pincode].filter(Boolean).join(', ') },
     { icon: 'globe' as const, label: 'Language', value: p.language ?? '' },
     { icon: 'phone' as const, label: 'Phone', value: p.phone ?? '' },
     { icon: 'heart' as const, label: 'Emergency contact', value: [p.emergencyContactName, p.emergencyContactPhone].filter(Boolean).join(' · ') },

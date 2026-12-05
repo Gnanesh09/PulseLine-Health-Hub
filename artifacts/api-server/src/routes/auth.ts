@@ -16,6 +16,7 @@ import {
   signSession,
   verifyPassword,
 } from "../services/auth";
+import { validLatLng } from "../services/geo";
 import { addTimelineEvent, generatePulseId } from "../services/patient";
 import { toOrganization, toUser } from "../services/serializers";
 import { getMode } from "../services/settings";
@@ -148,6 +149,14 @@ router.post("/auth/signup/patient", async (req, res): Promise<void> => {
   res.status(201).json(await sessionResponse(req, res, user!, false, true));
 });
 
+/** The spot picked on the sign-up map; both coordinates or neither. */
+function orgPoint(b: { latitude?: number; longitude?: number; locationAccuracyM?: number }) {
+  if (b.latitude == null && b.longitude == null) return {};
+  const p = validLatLng(b.latitude, b.longitude);
+  if (!p) throw new HttpError(400, "The map location doesn't look right. Drop the pin again.");
+  return { latitude: p.lat, longitude: p.lng, locationAccuracyM: b.locationAccuracyM != null && b.locationAccuracyM >= 0 ? Math.round(b.locationAccuracyM) : null };
+}
+
 router.post("/auth/signup/organization", async (req, res): Promise<void> => {
   const body = parseBody(SignupOrganizationBody, req);
   const email = normEmail(body.email);
@@ -168,6 +177,8 @@ router.post("/auth/signup/organization", async (req, res): Promise<void> => {
       address: body.address?.trim() || null,
       city: body.city.trim(),
       state: body.state?.trim() || null,
+      pincode: body.pincode?.trim() || null,
+      ...orgPoint(body),
       adminName: body.adminName.trim(),
     })
     .returning();

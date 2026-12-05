@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { getGetMyProfileQueryKey, getGetPatientHomeQueryKey, getGetPulseCardQueryKey, useGetMyProfile, useUpdateMyProfile } from '@workspace/api-client-react';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
+import { LocationPicker, emptyLocation, fromProfile, homeLocationPayload, type PickedLocation } from '@/components/location/LocationPicker';
 import { AppText, Button, Chip, Field, SheetHeader, SkeletonList, useBottomInset, useTopInset } from '@/components/ui';
 import { useColors } from '@/hooks/useColors';
 import { errorMessage } from '@/lib/api';
@@ -24,7 +25,8 @@ export default function EditProfile() {
   const bottom = useBottomInset(false);
   const qc = useQueryClient();
   const profile = useGetMyProfile();
-  const [f, setF] = useState({ name: '', phone: '', dob: '', city: '', state: '', pincode: '', language: '', height: '', weight: '', bloodGroup: '', gender: '', conditions: '', allergies: '', ecName: '', ecPhone: '' });
+  const [f, setF] = useState({ name: '', phone: '', dob: '', language: '', height: '', weight: '', bloodGroup: '', gender: '', conditions: '', allergies: '', ecName: '', ecPhone: '' });
+  const [home, setHome] = useState<PickedLocation>(emptyLocation);
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
 
   useEffect(() => {
@@ -34,9 +36,6 @@ export default function EditProfile() {
       name: p.name,
       phone: p.phone ?? '',
       dob: p.dateOfBirth ?? '',
-      city: p.city ?? '',
-      state: p.state ?? '',
-      pincode: p.pincode ?? '',
       language: p.language ?? '',
       height: p.heightCm != null ? String(p.heightCm) : '',
       weight: p.weightKg != null ? String(p.weightKg) : '',
@@ -47,6 +46,7 @@ export default function EditProfile() {
       ecName: p.emergencyContactName ?? '',
       ecPhone: p.emergencyContactPhone ?? '',
     });
+    setHome(fromProfile(p));
   }, [profile.data]);
 
   const save = useUpdateMyProfile({
@@ -69,9 +69,10 @@ export default function EditProfile() {
         name: f.name.trim(),
         ...(f.phone.trim() ? { phone: f.phone.trim() } : {}),
         ...(f.dob.trim() ? { dateOfBirth: f.dob.trim() } : {}),
-        ...(f.city.trim() ? { city: f.city.trim() } : {}),
-        ...(f.state.trim() ? { state: f.state.trim() } : {}),
-        ...(f.pincode.trim() ? { pincode: f.pincode.trim() } : {}),
+        ...(home.city.trim() ? { city: home.city.trim() } : {}),
+        ...(home.state.trim() ? { state: home.state.trim() } : {}),
+        ...(home.pincode.trim() ? { pincode: home.pincode.trim() } : {}),
+        ...(homeLocationPayload(home) ? { homeLocation: homeLocationPayload(home) } : {}),
         ...(f.language ? { language: f.language } : {}),
         ...(num(f.height) != null ? { heightCm: num(f.height) } : {}),
         ...(num(f.weight) != null ? { weightKg: num(f.weight) } : {}),
@@ -109,14 +110,9 @@ export default function EditProfile() {
             placeholder="YYYY-MM-DD"
             error={f.dob.trim() && !DATE.test(f.dob.trim()) ? 'Use the format 1980-05-21' : null}
           />
-          <Field testID="input-city" label="City" icon="map-pin" value={f.city} onChangeText={set('city')} />
-          <View style={{ flexDirection: 'row', gap: space.md }}>
-            <View style={{ flex: 1 }}>
-              <Field testID="input-state" label="State" value={f.state} onChangeText={set('state')} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Field testID="input-pincode" label="Pincode" value={f.pincode} onChangeText={set('pincode')} keyboardType="number-pad" maxLength={6} />
-            </View>
+          <View style={{ gap: space.sm }}>
+            <AppText variant="heading">Home location</AppText>
+            <LocationPicker value={home} onChange={setHome} />
           </View>
           <View style={{ flexDirection: 'row', gap: space.md }}>
             <View style={{ flex: 1 }}>

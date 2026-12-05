@@ -17,6 +17,10 @@ export interface OrganizationSignupInput {
   address?: string;
   city: string;
   state?: string;
+  pincode?: string;
+  latitude?: number;
+  longitude?: number;
+  locationAccuracyM?: number;
   adminName: string;
   /** @minLength 6 */
   password: string;

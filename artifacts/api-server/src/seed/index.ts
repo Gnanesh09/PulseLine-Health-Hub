@@ -473,8 +473,13 @@ export async function ensureHospitalNetwork() {
   if (ramesh) {
     await db
       .update(patientProfilesTable)
-      .set({ lastLatitude: 18.5642, lastLongitude: 73.7769, locationUpdatedAt: new Date() })
+      .set({ lastLatitude: 18.5642, lastLongitude: 73.7769, locationUpdatedAt: new Date(Date.now() - 86_400_000) })
       .where(sql`${patientProfilesTable.userId} = ${ramesh.id} and ${patientProfilesTable.lastLatitude} is null`);
+    // His home on the map (Baner, Pune), as if picked during onboarding.
+    await db
+      .update(patientProfilesTable)
+      .set({ homeLatitude: 18.5642, homeLongitude: 73.7769, homeAccuracyM: 20, homeAddress: "Baner Road, Baner" })
+      .where(sql`${patientProfilesTable.userId} = ${ramesh.id} and ${patientProfilesTable.homeLatitude} is null`);
   }
 
   let pw: string | null = null;

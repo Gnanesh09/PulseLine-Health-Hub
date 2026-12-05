@@ -258,6 +258,10 @@ export interface OrganizationSignupInput {
   address?: string;
   city: string;
   state?: string;
+  pincode?: string;
+  latitude?: number;
+  longitude?: number;
+  locationAccuracyM?: number;
   adminName: string;
   /** @minLength 6 */
   password: string;
@@ -303,6 +307,19 @@ export interface UiConfigInput {
   flags?: UiConfigInputFlags;
 }
 
+/**
+ * The exact home spot the patient picked on the map; null until set.
+ * @nullable
+ */
+export type HomeLocation = {
+  latitude: number;
+  longitude: number;
+  /** @nullable */
+  accuracyM?: number | null;
+  /** @nullable */
+  address?: string | null;
+} | null;
+
 export interface PatientProfile {
   userId: number;
   pulseId: string;
@@ -328,6 +345,7 @@ export interface PatientProfile {
   state?: string | null;
   /** @nullable */
   pincode?: string | null;
+  homeLocation?: HomeLocation | null;
   /** @nullable */
   language?: string | null;
   conditions: string[];
@@ -344,6 +362,27 @@ export interface PatientProfile {
   onboardingComplete: boolean;
 }
 
+/**
+ * Send null to clear the saved home spot.
+ * @nullable
+ */
+export type HomeLocationInput = {
+  /**
+     * @minimum -90
+     * @maximum 90
+     */
+  latitude: number;
+  /**
+     * @minimum -180
+     * @maximum 180
+     */
+  longitude: number;
+  /** @minimum 0 */
+  accuracyM?: number;
+  /** @maxLength 300 */
+  address?: string;
+} | null;
+
 export interface PatientProfileUpdate {
   name?: string;
   phone?: string;
@@ -355,6 +394,7 @@ export interface PatientProfileUpdate {
   city?: string;
   state?: string;
   pincode?: string;
+  homeLocation?: HomeLocationInput | null;
   language?: string;
   conditions?: string[];
   allergies?: string[];
@@ -364,6 +404,24 @@ export interface PatientProfileUpdate {
   preferredOrganizationId?: number;
   onboardingStep?: number;
   onboardingComplete?: boolean;
+}
+
+export interface GeoPlace {
+  /** Full one-line address */
+  label: string;
+  latitude: number;
+  longitude: number;
+  /**
+     * House, road and area (no city/state)
+     * @nullable
+     */
+  address: string | null;
+  /** @nullable */
+  city: string | null;
+  /** @nullable */
+  state: string | null;
+  /** @nullable */
+  pincode: string | null;
 }
 
 export interface SponsorBanner {
@@ -704,6 +762,20 @@ export interface CareRequestUpdate {
   status: CareRequestStatus;
 }
 
+/**
+ * gps = live phone/browser location, home = saved map point, profile = last known GPS, city = city centre
+ */
+export type LocationSource = typeof LocationSource[keyof typeof LocationSource];
+
+
+export const LocationSource = {
+  gps: 'gps',
+  home: 'home',
+  profile: 'profile',
+  city: 'city',
+  none: 'none',
+} as const;
+
 export interface LocationInput {
   latitude: number;
   longitude: number;
@@ -730,18 +802,22 @@ export interface HospitalCard {
   directionsUrl: string;
 }
 
-export type NearbyHospitalsLocationSource = typeof NearbyHospitalsLocationSource[keyof typeof NearbyHospitalsLocationSource];
-
-
-export const NearbyHospitalsLocationSource = {
-  gps: 'gps',
-  profile: 'profile',
-  city: 'city',
-  none: 'none',
-} as const;
+/**
+ * The point distances were measured from (null when unknown).
+ * @nullable
+ */
+export type NearbyHospitalsOrigin = {
+  latitude: number;
+  longitude: number;
+} | null;
 
 export interface NearbyHospitals {
-  locationSource: NearbyHospitalsLocationSource;
+  locationSource: LocationSource;
+  /**
+     * The point distances were measured from (null when unknown).
+     * @nullable
+     */
+  origin?: NearbyHospitalsOrigin;
   hospitals: HospitalCard[];
 }
 
@@ -1129,6 +1205,14 @@ export interface Organization {
   city: string;
   /** @nullable */
   state?: string | null;
+  /** @nullable */
+  pincode?: string | null;
+  /** @nullable */
+  latitude?: number | null;
+  /** @nullable */
+  longitude?: number | null;
+  /** @nullable */
+  locationAccuracyM?: number | null;
   /** @nullable */
   adminName?: string | null;
   /** @nullable */
@@ -1608,6 +1692,19 @@ export interface BolnaAdminStatus {
   accounts: BolnaAccount[];
   recentCalls: BolnaAdminCall[];
 }
+
+export type SearchPlacesParams = {
+/**
+ * @minLength 3
+ * @maxLength 200
+ */
+q: string;
+};
+
+export type ReverseGeocodeParams = {
+latitude: number;
+longitude: number;
+};
 
 export type ListScheduleParams = {
 range?: ListScheduleRange;

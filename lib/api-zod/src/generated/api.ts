@@ -31,6 +31,49 @@ export const GetSystemStatusResponse = zod.object({
 })
 
 
+/**
+ * @summary Address search (OpenStreetMap Nominatim, proxied, cached and rate limited)
+ */
+export const searchPlacesQueryQMin = 3;
+export const searchPlacesQueryQMax = 200;
+
+
+
+export const SearchPlacesQueryParams = zod.object({
+  "q": zod.coerce.string().min(searchPlacesQueryQMin).max(searchPlacesQueryQMax)
+})
+
+export const SearchPlacesResponseItem = zod.object({
+  "label": zod.string().describe('Full one-line address'),
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "address": zod.string().nullable().describe('House, road and area (no city/state)'),
+  "city": zod.string().nullable(),
+  "state": zod.string().nullable(),
+  "pincode": zod.string().nullable()
+})
+export const SearchPlacesResponse = zod.array(SearchPlacesResponseItem)
+
+
+/**
+ * @summary Address for a map point (OpenStreetMap Nominatim, proxied, cached and rate limited)
+ */
+export const ReverseGeocodeQueryParams = zod.object({
+  "latitude": zod.coerce.number(),
+  "longitude": zod.coerce.number()
+})
+
+export const ReverseGeocodeResponse = zod.object({
+  "label": zod.string().describe('Full one-line address'),
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "address": zod.string().nullable().describe('House, road and area (no city/state)'),
+  "city": zod.string().nullable(),
+  "state": zod.string().nullable(),
+  "pincode": zod.string().nullable()
+})
+
+
 export const GetSessionResponse = zod.object({
   "mode": zod.enum(['test', 'production']),
   "user": zod.union([zod.object({
@@ -169,6 +212,10 @@ export const SignupOrganizationBody = zod.object({
   "address": zod.string().optional(),
   "city": zod.string(),
   "state": zod.string().optional(),
+  "pincode": zod.string().optional(),
+  "latitude": zod.number().optional(),
+  "longitude": zod.number().optional(),
+  "locationAccuracyM": zod.number().optional(),
   "adminName": zod.string(),
   "password": zod.string().min(signupOrganizationBodyPasswordMin)
 })
@@ -184,6 +231,10 @@ export const SignupOrganizationResponse = zod.object({
   "address": zod.string().nullish(),
   "city": zod.string(),
   "state": zod.string().nullish(),
+  "pincode": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "locationAccuracyM": zod.number().nullish(),
   "adminName": zod.string().nullish(),
   "reviewNote": zod.string().nullish(),
   "staffCount": zod.int().optional(),
@@ -234,6 +285,12 @@ export const GetMyProfileResponse = zod.object({
   "city": zod.string().nullish(),
   "state": zod.string().nullish(),
   "pincode": zod.string().nullish(),
+  "homeLocation": zod.object({
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "accuracyM": zod.number().nullish(),
+  "address": zod.string().nullish()
+}).nullish().describe('The exact home spot the patient picked on the map; null until set.'),
   "language": zod.string().nullish(),
   "conditions": zod.array(zod.string()),
   "allergies": zod.array(zod.string()),
@@ -249,6 +306,18 @@ export const GetMyProfileResponse = zod.object({
 /**
  * @summary Used by every onboarding step and the profile screen
  */
+export const updateMyProfileBodyHomeLocationLatitudeMin = -90;
+export const updateMyProfileBodyHomeLocationLatitudeMax = 90;
+
+export const updateMyProfileBodyHomeLocationLongitudeMin = -180;
+export const updateMyProfileBodyHomeLocationLongitudeMax = 180;
+
+export const updateMyProfileBodyHomeLocationAccuracyMMin = 0;
+
+export const updateMyProfileBodyHomeLocationAddressMax = 300;
+
+
+
 export const UpdateMyProfileBody = zod.object({
   "name": zod.string().optional(),
   "phone": zod.string().optional(),
@@ -260,6 +329,12 @@ export const UpdateMyProfileBody = zod.object({
   "city": zod.string().optional(),
   "state": zod.string().optional(),
   "pincode": zod.string().optional(),
+  "homeLocation": zod.object({
+  "latitude": zod.number().min(updateMyProfileBodyHomeLocationLatitudeMin).max(updateMyProfileBodyHomeLocationLatitudeMax),
+  "longitude": zod.number().min(updateMyProfileBodyHomeLocationLongitudeMin).max(updateMyProfileBodyHomeLocationLongitudeMax),
+  "accuracyM": zod.number().min(updateMyProfileBodyHomeLocationAccuracyMMin).optional(),
+  "address": zod.string().max(updateMyProfileBodyHomeLocationAddressMax).optional()
+}).nullish().describe('Send null to clear the saved home spot.'),
   "language": zod.string().optional(),
   "conditions": zod.array(zod.string()).optional(),
   "allergies": zod.array(zod.string()).optional(),
@@ -286,6 +361,12 @@ export const UpdateMyProfileResponse = zod.object({
   "city": zod.string().nullish(),
   "state": zod.string().nullish(),
   "pincode": zod.string().nullish(),
+  "homeLocation": zod.object({
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "accuracyM": zod.number().nullish(),
+  "address": zod.string().nullish()
+}).nullish().describe('The exact home spot the patient picked on the map; null until set.'),
   "language": zod.string().nullish(),
   "conditions": zod.array(zod.string()),
   "allergies": zod.array(zod.string()),
@@ -318,6 +399,12 @@ export const GetPatientHomeResponse = zod.object({
   "city": zod.string().nullish(),
   "state": zod.string().nullish(),
   "pincode": zod.string().nullish(),
+  "homeLocation": zod.object({
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "accuracyM": zod.number().nullish(),
+  "address": zod.string().nullish()
+}).nullish().describe('The exact home spot the patient picked on the map; null until set.'),
   "language": zod.string().nullish(),
   "conditions": zod.array(zod.string()),
   "allergies": zod.array(zod.string()),
@@ -1102,7 +1189,11 @@ export const ListNearbyHospitalsQueryParams = zod.object({
 })
 
 export const ListNearbyHospitalsResponse = zod.object({
-  "locationSource": zod.enum(['gps', 'profile', 'city', 'none']),
+  "locationSource": zod.enum(['gps', 'home', 'profile', 'city', 'none']).describe('gps = live phone/browser location, home = saved map point, profile = last known GPS, city = city centre'),
+  "origin": zod.object({
+  "latitude": zod.number(),
+  "longitude": zod.number()
+}).nullish().describe('The point distances were measured from (null when unknown).'),
   "hospitals": zod.array(zod.object({
   "id": zod.int(),
   "name": zod.string(),
@@ -1518,6 +1609,10 @@ export const ListOrganizationsResponseItem = zod.object({
   "address": zod.string().nullish(),
   "city": zod.string(),
   "state": zod.string().nullish(),
+  "pincode": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "locationAccuracyM": zod.number().nullish(),
   "adminName": zod.string().nullish(),
   "reviewNote": zod.string().nullish(),
   "staffCount": zod.int().optional(),
@@ -1782,6 +1877,10 @@ export const GetMyOrganizationResponse = zod.object({
   "address": zod.string().nullish(),
   "city": zod.string(),
   "state": zod.string().nullish(),
+  "pincode": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "locationAccuracyM": zod.number().nullish(),
   "adminName": zod.string().nullish(),
   "reviewNote": zod.string().nullish(),
   "staffCount": zod.int().optional(),
@@ -1802,6 +1901,10 @@ export const GetOrgDashboardResponse = zod.object({
   "address": zod.string().nullish(),
   "city": zod.string(),
   "state": zod.string().nullish(),
+  "pincode": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "locationAccuracyM": zod.number().nullish(),
   "adminName": zod.string().nullish(),
   "reviewNote": zod.string().nullish(),
   "staffCount": zod.int().optional(),
@@ -2038,6 +2141,12 @@ export const GetEncounterResponse = zod.object({
   "city": zod.string().nullish(),
   "state": zod.string().nullish(),
   "pincode": zod.string().nullish(),
+  "homeLocation": zod.object({
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "accuracyM": zod.number().nullish(),
+  "address": zod.string().nullish()
+}).nullish().describe('The exact home spot the patient picked on the map; null until set.'),
   "language": zod.string().nullish(),
   "conditions": zod.array(zod.string()),
   "allergies": zod.array(zod.string()),
@@ -2549,6 +2658,10 @@ export const AdminListOrganizationsResponseItem = zod.object({
   "address": zod.string().nullish(),
   "city": zod.string(),
   "state": zod.string().nullish(),
+  "pincode": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "locationAccuracyM": zod.number().nullish(),
   "adminName": zod.string().nullish(),
   "reviewNote": zod.string().nullish(),
   "staffCount": zod.int().optional(),
@@ -2578,6 +2691,10 @@ export const DecideOrganizationResponse = zod.object({
   "address": zod.string().nullish(),
   "city": zod.string(),
   "state": zod.string().nullish(),
+  "pincode": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "locationAccuracyM": zod.number().nullish(),
   "adminName": zod.string().nullish(),
   "reviewNote": zod.string().nullish(),
   "staffCount": zod.int().optional(),

@@ -33,6 +33,8 @@ export const env = {
   /** Optional ElevenLabs voice id for in-app voice (defaults to a multilingual voice that speaks English and Hindi). */
   elevenlabsVoiceId: opt("ELEVENLABS_VOICE_ID"),
   pineconeApiKey: opt("PINECONE_API_KEY"),
+  /** Address search / reverse geocoding. Free public OpenStreetMap Nominatim unless a self-hosted one is set. */
+  nominatimUrl: (opt("NOMINATIM_URL") ?? "https://nominatim.openstreetmap.org").replace(/\/$/, ""),
   pineconeIndex: opt("PINECONE_INDEX") ?? "pulseline-records",
   supabaseUrl: opt("SUPABASE_URL"),
 

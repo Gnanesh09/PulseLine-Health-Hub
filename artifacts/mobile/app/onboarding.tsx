@@ -17,6 +17,7 @@ import {
   type PatientProfileUpdate,
 } from '@workspace/api-client-react';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
+import { LocationPicker, emptyLocation, fromProfile, homeLocationPayload, type PickedLocation } from '@/components/location/LocationPicker';
 import { AppText, Button, Chip, ErrorState, Field, Illustration, PressableScale, Skeleton, useBottomInset, useTopInset } from '@/components/ui';
 import { useColors } from '@/hooks/useColors';
 import { errorMessage } from '@/lib/api';
@@ -36,9 +37,7 @@ type Form = {
   month: string;
   year: string;
   gender: string;
-  city: string;
-  state: string;
-  pincode: string;
+  home: PickedLocation;
   language: string;
   bloodGroup: string;
   heightCm: string;
@@ -55,9 +54,7 @@ const EMPTY: Form = {
   month: '',
   year: '',
   gender: '',
-  city: '',
-  state: '',
-  pincode: '',
+  home: emptyLocation,
   language: 'English',
   bloodGroup: '',
   heightCm: '',
@@ -114,9 +111,7 @@ export default function Onboarding() {
       month: m,
       year: y,
       gender: p.gender ?? '',
-      city: p.city ?? '',
-      state: p.state ?? '',
-      pincode: p.pincode ?? '',
+      home: fromProfile(p),
       language: p.language || 'English',
       bloodGroup: p.bloodGroup ?? '',
       heightCm: p.heightCm?.toString() ?? '',
@@ -140,9 +135,10 @@ export default function Onboarding() {
         return f.gender ? { gender: f.gender } : {};
       case 2:
         return {
-          ...(f.city.trim() ? { city: f.city.trim() } : {}),
-          ...(f.state.trim() ? { state: f.state.trim() } : {}),
-          ...(f.pincode ? { pincode: f.pincode } : {}),
+          ...(f.home.city.trim() ? { city: f.home.city.trim() } : {}),
+          ...(f.home.state.trim() ? { state: f.home.state.trim() } : {}),
+          ...(f.home.pincode ? { pincode: f.home.pincode } : {}),
+          ...(homeLocationPayload(f.home) ? { homeLocation: homeLocationPayload(f.home) } : {}),
         };
       case 3:
         return f.language ? { language: f.language } : {};
@@ -250,29 +246,9 @@ export default function Onboarding() {
       skippable: true,
     },
     {
-      q: 'Where do you live?',
-      hint: 'We use this to find hospitals near you.',
-      body: (
-        <View style={{ gap: space.md }}>
-          <Field testID="input-city" label="City" placeholder="Pune" value={f.city} onChangeText={(v) => set('city', v)} />
-          <View style={styles.row}>
-            <View style={{ flex: 1 }}>
-              <Field testID="input-state" label="State" placeholder="Maharashtra" value={f.state} onChangeText={(v) => set('state', v)} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Field
-                testID="input-pincode"
-                label="Pincode"
-                placeholder="411001"
-                keyboardType="number-pad"
-                maxLength={6}
-                value={f.pincode}
-                onChangeText={(v) => set('pincode', digits(v))}
-              />
-            </View>
-          </View>
-        </View>
-      ),
+      q: 'Your home location',
+      hint: 'So an SOS reaches the hospitals nearest your door, and distances are measured from home.',
+      body: <LocationPicker value={f.home} onChange={(home) => set('home', home)} />,
       skippable: true,
     },
     {

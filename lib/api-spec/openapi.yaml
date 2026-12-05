@@ -45,6 +45,56 @@ paths:
               schema:
                 $ref: "#/components/schemas/SystemStatus"
 
+  /geo/search:
+    get:
+      operationId: searchPlaces
+      tags: [system]
+      summary: Address search (OpenStreetMap Nominatim, proxied, cached and rate limited)
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 3, maxLength: 200 } }
+      responses:
+        "200":
+          description: Up to 6 matching places
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GeoPlace"
+        "503":
+          description: Address search is unavailable right now
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /geo/reverse:
+    get:
+      operationId: reverseGeocode
+      tags: [system]
+      summary: Address for a map point (OpenStreetMap Nominatim, proxied, cached and rate limited)
+      parameters:
+        - { name: latitude, in: query, required: true, schema: { type: number } }
+        - { name: longitude, in: query, required: true, schema: { type: number } }
+      responses:
+        "200":
+          description: The nearest address
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeoPlace"
+        "404":
+          description: No address found here
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Address lookup is unavailable right now
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   # ---------------------------------------------------------------- auth
   /auth/me:
     get:
@@ -1773,6 +1823,10 @@ components:
         address: { type: string }
         city: { type: string }
         state: { type: string }
+        pincode: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+        locationAccuracyM: { type: number }
         adminName: { type: string }
         password: { type: string, minLength: 6 }
 
@@ -1853,6 +1907,7 @@ components:
         city: { type: ["string", "null"] }
         state: { type: ["string", "null"] }
         pincode: { type: ["string", "null"] }
+        homeLocation: { $ref: "#/components/schemas/HomeLocation" }
         language: { type: ["string", "null"] }
         conditions:
           type: array
@@ -1879,6 +1934,7 @@ components:
         city: { type: string }
         state: { type: string }
         pincode: { type: string }
+        homeLocation: { $ref: "#/components/schemas/HomeLocationInput" }
         language: { type: string }
         conditions:
           type: array
@@ -1892,6 +1948,35 @@ components:
         preferredOrganizationId: { type: integer }
         onboardingStep: { type: integer }
         onboardingComplete: { type: boolean }
+    GeoPlace:
+      type: object
+      required: [label, latitude, longitude, address, city, state, pincode]
+      properties:
+        label: { type: string, description: Full one-line address }
+        latitude: { type: number }
+        longitude: { type: number }
+        address: { type: ["string", "null"], description: "House, road and area (no city/state)" }
+        city: { type: ["string", "null"] }
+        state: { type: ["string", "null"] }
+        pincode: { type: ["string", "null"] }
+    HomeLocation:
+      type: ["object", "null"]
+      description: The exact home spot the patient picked on the map; null until set.
+      required: [latitude, longitude]
+      properties:
+        latitude: { type: number }
+        longitude: { type: number }
+        accuracyM: { type: ["number", "null"] }
+        address: { type: ["string", "null"] }
+    HomeLocationInput:
+      type: ["object", "null"]
+      description: Send null to clear the saved home spot.
+      required: [latitude, longitude]
+      properties:
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+        accuracyM: { type: number, minimum: 0 }
+        address: { type: string, maxLength: 300 }
     SponsorBanner:
       type: object
       required: [id, title, subtitle, cta, tone]
@@ -2240,6 +2325,10 @@ components:
         status: { $ref: "#/components/schemas/CareRequestStatus" }
 
     # ---- emergency, nearby hospitals, appointments
+    LocationSource:
+      type: string
+      description: "gps = live phone/browser location, home = saved map point, profile = last known GPS, city = city centre"
+      enum: [gps, home, profile, city, none]
     LocationInput:
       type: object
       required: [latitude, longitude]
@@ -2267,7 +2356,14 @@ components:
       type: object
       required: [locationSource, hospitals]
       properties:
-        locationSource: { type: string, enum: [gps, profile, city, none] }
+        locationSource: { $ref: "#/components/schemas/LocationSource" }
+        origin:
+          description: The point distances were measured from (null when unknown).
+          type: ["object", "null"]
+          required: [latitude, longitude]
+          properties:
+            latitude: { type: number }
+            longitude: { type: number }
         hospitals:
           type: array
           items: { $ref: "#/components/schemas/HospitalCard" }
@@ -2634,6 +2730,10 @@ components:
         address: { type: ["string", "null"] }
         city: { type: string }
         state: { type: ["string", "null"] }
+        pincode: { type: ["string", "null"] }
+        latitude: { type: ["number", "null"] }
+        longitude: { type: ["number", "null"] }
+        locationAccuracyM: { type: ["number", "null"] }
         adminName: { type: ["string", "null"] }
         reviewNote: { type: ["string", "null"] }
         staffCount: { type: integer }
