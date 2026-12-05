@@ -14,6 +14,7 @@ tags:
   - name: ui
   - name: patient
   - name: ai
+  - name: calls
   - name: org
   - name: admin
 paths:
@@ -1507,6 +1508,99 @@ paths:
               schema:
                 $ref: "#/components/schemas/EvalRunDetail"
 
+  /calls/setup:
+    get:
+      operationId: getCallSetup
+      tags: [calls]
+      summary: Whether real phone calls are set up and if the patient's phone can be called
+      responses:
+        "200":
+          description: Call setup
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CallSetup"
+  /calls:
+    get:
+      operationId: listPhoneCalls
+      tags: [calls]
+      responses:
+        "200":
+          description: The patient's phone calls, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PhoneCall"
+    post:
+      operationId: createPhoneCall
+      tags: [calls]
+      summary: Call the patient's phone now, or schedule a call (AI agent over Bolna)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PhoneCallInput"
+      responses:
+        "201":
+          description: Call placed or scheduled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PhoneCall"
+  /calls/{id}:
+    get:
+      operationId: getPhoneCall
+      tags: [calls]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Call with transcript and summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PhoneCall"
+  /calls/{id}/cancel:
+    post:
+      operationId: cancelPhoneCall
+      tags: [calls]
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Canceled call
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PhoneCall"
+  /admin/bolna:
+    get:
+      operationId: getAdminBolna
+      tags: [admin]
+      summary: Bolna accounts (keys, agents, wallet, cooldowns) and recent calls
+      responses:
+        "200":
+          description: Bolna status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BolnaAdminStatus"
+  /admin/bolna/sync:
+    post:
+      operationId: syncAdminBolna
+      tags: [admin]
+      summary: Re-create or update the PulseLine agent in every Bolna account and refresh wallets
+      responses:
+        "200":
+          description: Bolna status after sync
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BolnaAdminStatus"
+
 components:
   parameters:
     IdParam:
@@ -2893,3 +2987,99 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/EvalCaseResult"
+    CallSetup:
+      type: object
+      required: [enabled, accounts, toolsEnabled, phone, phoneOnProfile, phoneValid, language, languageLabel]
+      properties:
+        enabled: { type: boolean }
+        accounts: { type: integer }
+        toolsEnabled: { type: boolean, description: "True when PulseLine has a public URL so the agent can use live tools" }
+        phone: { type: ["string", "null"], description: "Masked phone that will be called" }
+        phoneOnProfile: { type: boolean }
+        phoneValid: { type: boolean }
+        language: { type: string }
+        languageLabel: { type: string }
+    PhoneCallInput:
+      type: object
+      properties:
+        purpose: { type: string, maxLength: 300 }
+        scheduledAt: { type: string, format: date-time, description: "Omit to call now" }
+        language: { type: string, description: "Language code (en, hi, ta...) or name; defaults to the profile language" }
+    CallTranscriptLine:
+      type: object
+      required: [role, text]
+      properties:
+        role: { type: string, enum: [agent, patient] }
+        text: { type: string }
+    PhoneCall:
+      type: object
+      required: [id, status, phase, toPhone, language, languageLabel, transcript, hasRecording, createdAt, updatedAt]
+      properties:
+        id: { type: integer }
+        status: { type: string }
+        phase: { type: string, enum: [scheduled, connecting, ringing, live, ended, missed, canceled, failed] }
+        toPhone: { type: string }
+        purpose: { type: ["string", "null"] }
+        language: { type: string }
+        languageLabel: { type: string }
+        scheduledAt: { type: ["string", "null"], format: date-time }
+        startedAt: { type: ["string", "null"], format: date-time }
+        endedAt: { type: ["string", "null"], format: date-time }
+        durationSec: { type: ["integer", "null"] }
+        costCents: { type: ["integer", "null"] }
+        account: { type: ["integer", "null"], description: "Bolna account (1-3) that placed the call" }
+        summary: { type: ["string", "null"] }
+        transcript:
+          type: array
+          items:
+            $ref: "#/components/schemas/CallTranscriptLine"
+        hasRecording: { type: boolean }
+        error: { type: ["string", "null"] }
+        terminationReason: { type: ["string", "null"] }
+        extracted:
+          type: ["object", "null"]
+          additionalProperties: true
+        runId: { type: ["integer", "null"] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    BolnaAccount:
+      type: object
+      required: [slot, configured, agentId, wallet, concurrencyMax, coolingDown, cooldownUntil, lastError, lastOkAt, callsToday]
+      properties:
+        slot: { type: integer }
+        configured: { type: boolean }
+        agentId: { type: ["string", "null"] }
+        wallet: { type: ["number", "null"] }
+        concurrencyMax: { type: ["integer", "null"] }
+        coolingDown: { type: boolean }
+        cooldownUntil: { type: ["string", "null"], format: date-time }
+        lastError: { type: ["string", "null"] }
+        lastOkAt: { type: ["string", "null"], format: date-time }
+        callsToday: { type: integer }
+    BolnaAdminCall:
+      type: object
+      required: [id, patientName, status, phase, account, durationSec, createdAt, error]
+      properties:
+        id: { type: integer }
+        patientName: { type: string }
+        status: { type: string }
+        phase: { type: string }
+        account: { type: ["integer", "null"] }
+        durationSec: { type: ["integer", "null"] }
+        createdAt: { type: string, format: date-time }
+        error: { type: ["string", "null"] }
+    BolnaAdminStatus:
+      type: object
+      required: [enabled, toolsEnabled, publicUrl, accounts, recentCalls]
+      properties:
+        enabled: { type: boolean }
+        toolsEnabled: { type: boolean }
+        publicUrl: { type: ["string", "null"] }
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/BolnaAccount"
+        recentCalls:
+          type: array
+          items:
+            $ref: "#/components/schemas/BolnaAdminCall"

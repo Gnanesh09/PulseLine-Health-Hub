@@ -1470,6 +1470,145 @@ export interface EvalRunDetail {
   cases: EvalCaseResult[];
 }
 
+export interface CallSetup {
+  enabled: boolean;
+  accounts: number;
+  /** True when PulseLine has a public URL so the agent can use live tools */
+  toolsEnabled: boolean;
+  /**
+     * Masked phone that will be called
+     * @nullable
+     */
+  phone: string | null;
+  phoneOnProfile: boolean;
+  phoneValid: boolean;
+  language: string;
+  languageLabel: string;
+}
+
+export interface PhoneCallInput {
+  /** @maxLength 300 */
+  purpose?: string;
+  /** Omit to call now */
+  scheduledAt?: string;
+  /** Language code (en, hi, ta...) or name; defaults to the profile language */
+  language?: string;
+}
+
+export type CallTranscriptLineRole = typeof CallTranscriptLineRole[keyof typeof CallTranscriptLineRole];
+
+
+export const CallTranscriptLineRole = {
+  agent: 'agent',
+  patient: 'patient',
+} as const;
+
+export interface CallTranscriptLine {
+  role: CallTranscriptLineRole;
+  text: string;
+}
+
+export type PhoneCallPhase = typeof PhoneCallPhase[keyof typeof PhoneCallPhase];
+
+
+export const PhoneCallPhase = {
+  scheduled: 'scheduled',
+  connecting: 'connecting',
+  ringing: 'ringing',
+  live: 'live',
+  ended: 'ended',
+  missed: 'missed',
+  canceled: 'canceled',
+  failed: 'failed',
+} as const;
+
+/**
+ * @nullable
+ */
+export type PhoneCallExtracted = { [key: string]: unknown } | null;
+
+export interface PhoneCall {
+  id: number;
+  status: string;
+  phase: PhoneCallPhase;
+  toPhone: string;
+  /** @nullable */
+  purpose?: string | null;
+  language: string;
+  languageLabel: string;
+  /** @nullable */
+  scheduledAt?: string | null;
+  /** @nullable */
+  startedAt?: string | null;
+  /** @nullable */
+  endedAt?: string | null;
+  /** @nullable */
+  durationSec?: number | null;
+  /** @nullable */
+  costCents?: number | null;
+  /**
+     * Bolna account (1-3) that placed the call
+     * @nullable
+     */
+  account?: number | null;
+  /** @nullable */
+  summary?: string | null;
+  transcript: CallTranscriptLine[];
+  hasRecording: boolean;
+  /** @nullable */
+  error?: string | null;
+  /** @nullable */
+  terminationReason?: string | null;
+  /** @nullable */
+  extracted?: PhoneCallExtracted;
+  /** @nullable */
+  runId?: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BolnaAccount {
+  slot: number;
+  configured: boolean;
+  /** @nullable */
+  agentId: string | null;
+  /** @nullable */
+  wallet: number | null;
+  /** @nullable */
+  concurrencyMax: number | null;
+  coolingDown: boolean;
+  /** @nullable */
+  cooldownUntil: string | null;
+  /** @nullable */
+  lastError: string | null;
+  /** @nullable */
+  lastOkAt: string | null;
+  callsToday: number;
+}
+
+export interface BolnaAdminCall {
+  id: number;
+  patientName: string;
+  status: string;
+  phase: string;
+  /** @nullable */
+  account: number | null;
+  /** @nullable */
+  durationSec: number | null;
+  createdAt: string;
+  /** @nullable */
+  error: string | null;
+}
+
+export interface BolnaAdminStatus {
+  enabled: boolean;
+  toolsEnabled: boolean;
+  /** @nullable */
+  publicUrl: string | null;
+  accounts: BolnaAccount[];
+  recentCalls: BolnaAdminCall[];
+}
+
 export type ListScheduleParams = {
 range?: ListScheduleRange;
 };

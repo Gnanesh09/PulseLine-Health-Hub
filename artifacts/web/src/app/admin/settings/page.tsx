@@ -9,6 +9,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Switch } from "@/components/ui/switch";
 import { PageHeader, Panel, PageSkeleton, ErrorState, Pill, btn, field, errMsg } from "@/components/org/kit";
 import { useToast } from "@/hooks/use-toast";
+import { BolnaPanel } from "@/components/admin/bolna-panel";
 import { cn } from "@/lib/utils";
 
 export default function AdminSettingsPage() {
@@ -103,6 +104,8 @@ export default function AdminSettingsPage() {
             <input type="number" min={1} value={hours} onChange={(e) => setHours(Number(e.target.value))} className={`${field} w-20 text-center`} data-testid="input-resurface" /></label>
         </div>
       </Panel>
+
+      <BolnaPanel />
 
       <AlertDialog open={!!pendingMode} onOpenChange={(o) => !o && setPendingMode(null)}>
         <AlertDialogContent className="pl-app rounded-2xl">

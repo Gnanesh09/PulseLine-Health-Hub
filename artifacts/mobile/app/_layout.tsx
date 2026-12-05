@@ -57,6 +57,9 @@ function RootNav({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="voice-steps" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="conversations" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="approvals" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="calls/index" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="calls/[id]" />
+        <Stack.Screen name="calls/schedule" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="schedule-new" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="family" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="medicine-edit" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />

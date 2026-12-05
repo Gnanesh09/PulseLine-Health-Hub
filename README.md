@@ -77,6 +77,17 @@ The demo network is six fictional Pune hospitals. Sign in to any of them at `/si
 
 How it works: the browser streams 16 kHz PCM from an AudioWorklet (echo cancellation and noise suppression on) over a websocket to the API at `/api/ai/voice/call` (session cookie). The API opens the [Deepgram Voice Agent](https://developers.deepgram.com/docs/voice-agent) with the server's key: Flux (`flux-general-multi`, en/hi) for listening with keyterms from the patient's medicines and conditions, Groq (`openai/gpt-oss-20b`, then a second pool model) for thinking with Deepgram's managed LLM as the last fallback, and Aura-2 for speech. Function calls are executed on the server as the signed-in patient; tools that change data wait for the end of the turn and go through the same approval records as chat. No API key ever reaches the browser.
 
+**Real phone calls: PulseLine Care rings your phone**
+
+*Ask AI → Call my phone* on the web (also on the profile and at `/app/calls`), or the phone icon on the app's *Ask* tab. PulseLine's care agent, running on [Bolna](https://bolna.ai), calls the number on your profile now or at a scheduled time, in your profile language (English, Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati).
+
+- It already knows your conditions, medicines, recent records and today's plan, and follows the same safety rules as the in-app assistant (no diagnoses, 108/112 for emergencies).
+- Live status (connecting, ringing, on the call), cancel before it connects, and a history with summary, full transcript and the call recording.
+- Up to three Bolna accounts (`BOLNA_API_KEY_1..3`). Each gets its own agent, created and kept in sync on boot. If an account is rate-limited, out of credit or busy, the call moves to the next one automatically. The admin *Settings* page shows each account's wallet, parallel-call limit, recent calls and errors, with a *Re-sync agents* button.
+- Bolna trial accounts can only call **verified** numbers: add the patient's number under *Verified numbers* in each Bolna dashboard. PulseLine says so plainly when this is the problem.
+- With `PULSELINE_PUBLIC_URL` set to a public https address, the agent can also use tools during the call (today's plan, medicines, record search, nearby hospitals, reminders and visit requests that wait for approval in the app, and SOS after a spoken yes) and Bolna pushes status to a webhook. Without it, calls still work and the server polls Bolna every few seconds.
+- Each finished call is one traced run (`phone_call`) in the AI console and a timeline event.
+
 ## Features
 
 - **Patient app**: onboarding, home, Pulse Line timeline, records with OCR + AI summaries, medicines and schedule, family/caregiver access, Pulse Card (QR), AI chat, live voice calls with the care agent (plus record-and-send voice notes), care requests triaged before they reach a hospital.
@@ -130,6 +141,8 @@ All variables are optional; see [`.env.example`](.env.example).
 | `GROQ_API_KEY` | LLM agents, OCR, triage, summaries, evals |
 | `DEEPGRAM_API_KEY` | Voice: live call mode and record-and-send |
 | `PINECONE_API_KEY` | Vector search over records |
+| `BOLNA_API_KEY_1`, `_2`, `_3` | Real AI phone calls to the patient's phone, rotating across accounts |
+| `PULSELINE_PUBLIC_URL` | Public https address: live tools and status webhook during phone calls |
 | `PULSELINE_ADMIN_PASSWORD` | Admin login; required to enable production mode |
 | `SESSION_SECRET` | Signs sessions (a dev default is used if unset) |
 | `DATABASE_URL` | Postgres (provided by docker compose) |

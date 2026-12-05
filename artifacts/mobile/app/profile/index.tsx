@@ -9,6 +9,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { useGetMyProfile, useGetPulseCard, useGetSystemStatus, useListFamily } from '@workspace/api-client-react';
 import { AppText, Avatar, Button, Card, ErrorState, FadeIn, IconButton, InfoRow, Pill, PressableScale, Screen, SectionHeader, SheetHeader, Skeleton, SkeletonList } from '@/components/ui';
 import { useAuth } from '@/providers/AuthProvider';
+import { PhoneCallPanel } from '@/components/calls/CallsKit';
 import { useColors } from '@/hooks/useColors';
 import { errorMessage } from '@/lib/api';
 import { haptic } from '@/lib/haptics';
@@ -108,6 +109,11 @@ export default function ProfileScreen() {
           </View>
         </FadeIn>
       ) : null}
+
+      <FadeIn index={2} style={{ gap: space.sm }}>
+        <SectionHeader title="Phone calls" action="History" onAction={() => router.push('/calls')} />
+        <PhoneCallPanel showHistoryLink={false} />
+      </FadeIn>
 
       <FadeIn index={2} style={{ gap: space.sm }}>
         <SectionHeader title="Details" action="Edit" onAction={() => router.push('/profile/edit')} />

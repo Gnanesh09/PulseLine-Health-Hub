@@ -26,6 +26,7 @@ import { ActionCard, AgentTrace, Citations, SuggestionChips, TriageCard } from "
 import { CallLanding, CallScreen } from "@/components/ai/call";
 import { useSos } from "@/components/patient/sos";
 import { useVoiceCall } from "@/lib/voiceCall";
+import { PhoneCallPanel } from "@/components/patient/phone-calls";
 
 type Tab = "voice" | "type" | "history" | "approvals";
 type Msg = { role: "user" | "assistant"; content: string; turn?: AiTurn };
@@ -264,6 +265,7 @@ function VoiceTab({ conversationId, setConversationId, switchToType }: { convers
   return (
     <>
       {mode === "call" ? (
+        <>
         <CallLanding
           onCall={startCall}
           keyMissing={keyMissing}
@@ -272,6 +274,8 @@ function VoiceTab({ conversationId, setConversationId, switchToType }: { convers
           onType={() => switchToType()}
           lastCall={lastCall ? { conversationId: lastCall, onOpen: () => switchToType(lastCall) } : null}
         />
+        <div className="mx-auto mt-8 max-w-md"><PhoneCallPanel /></div>
+        </>
       ) : (
         <div>
           {!keyMissing && (

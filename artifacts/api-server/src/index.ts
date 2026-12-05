@@ -4,6 +4,7 @@ import { env } from "./config/env";
 import { logger } from "./lib/logger";
 import { ensureHospitalNetwork, seedIfEmpty } from "./seed";
 import { startEmergencySweeper } from "./services/emergency";
+import { startCallSweeper } from "./services/bolna/calls";
 import { attachRealtime } from "./services/realtime";
 import { attachVoiceCalls } from "./ai/voiceAgent";
 import { registerTaskHandlers } from "./worker/handlers";
@@ -27,6 +28,7 @@ async function main() {
   registerTaskHandlers();
   await startWorker();
   startEmergencySweeper();
+  startCallSweeper();
 
   if (env.sessionSecretIsDefault) logger.warn("SESSION_SECRET not set — using a development default");
 

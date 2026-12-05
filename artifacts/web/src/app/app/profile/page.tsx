@@ -17,6 +17,7 @@ import {
   type PatientProfile,
 } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
+import { PhoneCallPanel } from "@/components/patient/phone-calls";
 import { BottomSheet, ErrorState, Field, ListGroup, PageHeader, PillButton, RowsSkeleton, SectionHeader, Shimmer, errMsg, fieldCls } from "@/components/patient/kit";
 
 function EditSheet({ p, open, onOpenChange }: { p: PatientProfile; open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -132,6 +133,11 @@ export default function ProfilePage() {
             ) : undefined}
           />
         </ListGroup>
+      </section>
+
+      <section>
+        <SectionHeader title="Phone calls" />
+        <PhoneCallPanel compact />
       </section>
 
       <section>

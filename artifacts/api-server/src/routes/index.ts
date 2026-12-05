@@ -10,6 +10,7 @@ import adminRouter from "./admin";
 import mcpRouter from "./mcp";
 import emergencyRouter from "./emergency";
 import callEngineRouter from "./callEngine";
+import callsRouter from "./calls";
 
 const router: IRouter = Router();
 
@@ -22,6 +23,7 @@ router.use(recordsRouter);
 router.use(patientRouter);
 // Public page the phone app runs live calls in (auth happens on the call socket).
 router.use(callEngineRouter);
+router.use(callsRouter);
 router.use(aiRouter);
 router.use(orgRouter);
 router.use(emergencyRouter);

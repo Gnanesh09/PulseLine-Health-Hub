@@ -10,7 +10,7 @@ A "one-line healthcare highway": a patient's whole health history on one timelin
 - `pnpm --filter @workspace/db run push` — push schema (dev).
 - Reset demo data: drop/recreate the `public` schema, `push-force`, restart the API (it seeds an empty DB).
 - Docker: `docker compose up --build` → http://localhost:3000. Must boot with no `.env`.
-- Optional secrets: `GROQ_API_KEY`, `DEEPGRAM_API_KEY`, `PINECONE_API_KEY`, `PULSELINE_ADMIN_PASSWORD`, `SESSION_SECRET`.
+- Optional secrets: `GROQ_API_KEY`, `DEEPGRAM_API_KEY`, `PINECONE_API_KEY`, `BOLNA_API_KEY_1..3`, `PULSELINE_ADMIN_PASSWORD`, `SESSION_SECRET`; optional env `PULSELINE_PUBLIC_URL` (Bolna call tools + webhook).
 
 ## Stack
 
@@ -38,6 +38,7 @@ A "one-line healthcare highway": a patient's whole health history on one timelin
 - Async AI = synchronous POST + polling `agent_tasks`; no SSE.
 - Emergency SOS: the patient's own SOS dispatches immediately. The AI's `raise_emergency` needs approval in chat; on a voice call it runs after a spoken yes, or at once only for a clear current red flag. Offers go to 3 nearest open hospitals in parallel, 120 s each, first accept wins; a 3 s sweeper rolls expired offers over. Triage > 9 s counts as an emergency.
 - All emergency state changes take a per-emergency advisory lock; notifications are sent after commit. Voice notes are accepted only if their bytes are a known audio format and are served with nosniff + sandbox CSP.
+- Phone calls (Bolna): one agent per account, synced by config hash; calls rotate across accounts on rate limit / no credit. Polling is the source of truth (5 s sweeper); the webhook is only a hint. In-call tools need `PULSELINE_PUBLIC_URL` and authenticate with a per-call token. Recordings are proxied through the API. Never retry call creation on another account after a timeout/5xx (unknown outcome). `pnpm --filter @workspace/api-server run check:calls` runs a mocked-provider regression check.
 - Realtime: in-memory WebSocket hub at `/api/realtime` (single API process only); every screen also polls, so a lost socket only adds delay. Next rewrites proxy the WS upgrade in Docker.
 
 ## Product
@@ -59,3 +60,4 @@ Patient app (onboarding, home, nudges, Pulse Line, records OCR, meds, family, Pu
 - Hospital alarm audio needs a user click first (browser autoplay rules); the portal shows an "enable sound" button until then.
 - Next.js rewrites are baked at build time: Docker passes `API_INTERNAL_URL` as a build arg.
 - `next.config.ts` `allowedDevOrigins` must include `127.0.0.1`, or the dev client never hydrates in screenshots.
+- pnpm links `lib/api-client-react` to a react-query copy built for the mobile app's React; web aliases `@tanstack/react-query` to its own copy in `next.config.ts`, or every page fails with "No QueryClient set".

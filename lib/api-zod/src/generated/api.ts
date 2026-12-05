@@ -2927,3 +2927,220 @@ export const GetEvalRunResponse = zod.object({
 })
 
 
+/**
+ * @summary Whether real phone calls are set up and if the patient's phone can be called
+ */
+export const GetCallSetupResponse = zod.object({
+  "enabled": zod.boolean(),
+  "accounts": zod.int(),
+  "toolsEnabled": zod.boolean().describe('True when PulseLine has a public URL so the agent can use live tools'),
+  "phone": zod.string().nullable().describe('Masked phone that will be called'),
+  "phoneOnProfile": zod.boolean(),
+  "phoneValid": zod.boolean(),
+  "language": zod.string(),
+  "languageLabel": zod.string()
+})
+
+
+export const ListPhoneCallsResponseItem = zod.object({
+  "id": zod.int(),
+  "status": zod.string(),
+  "phase": zod.enum(['scheduled', 'connecting', 'ringing', 'live', 'ended', 'missed', 'canceled', 'failed']),
+  "toPhone": zod.string(),
+  "purpose": zod.string().nullish(),
+  "language": zod.string(),
+  "languageLabel": zod.string(),
+  "scheduledAt": zod.coerce.date().nullish(),
+  "startedAt": zod.coerce.date().nullish(),
+  "endedAt": zod.coerce.date().nullish(),
+  "durationSec": zod.int().nullish(),
+  "costCents": zod.int().nullish(),
+  "account": zod.int().nullish().describe('Bolna account (1-3) that placed the call'),
+  "summary": zod.string().nullish(),
+  "transcript": zod.array(zod.object({
+  "role": zod.enum(['agent', 'patient']),
+  "text": zod.string()
+})),
+  "hasRecording": zod.boolean(),
+  "error": zod.string().nullish(),
+  "terminationReason": zod.string().nullish(),
+  "extracted": zod.record(zod.string(), zod.unknown()).nullish(),
+  "runId": zod.int().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListPhoneCallsResponse = zod.array(ListPhoneCallsResponseItem)
+
+
+/**
+ * @summary Call the patient's phone now, or schedule a call (AI agent over Bolna)
+ */
+export const createPhoneCallBodyPurposeMax = 300;
+
+
+
+export const CreatePhoneCallBody = zod.object({
+  "purpose": zod.string().max(createPhoneCallBodyPurposeMax).optional(),
+  "scheduledAt": zod.coerce.date().optional().describe('Omit to call now'),
+  "language": zod.string().optional().describe('Language code (en, hi, ta...) or name; defaults to the profile language')
+})
+
+export const CreatePhoneCallResponse = zod.object({
+  "id": zod.int(),
+  "status": zod.string(),
+  "phase": zod.enum(['scheduled', 'connecting', 'ringing', 'live', 'ended', 'missed', 'canceled', 'failed']),
+  "toPhone": zod.string(),
+  "purpose": zod.string().nullish(),
+  "language": zod.string(),
+  "languageLabel": zod.string(),
+  "scheduledAt": zod.coerce.date().nullish(),
+  "startedAt": zod.coerce.date().nullish(),
+  "endedAt": zod.coerce.date().nullish(),
+  "durationSec": zod.int().nullish(),
+  "costCents": zod.int().nullish(),
+  "account": zod.int().nullish().describe('Bolna account (1-3) that placed the call'),
+  "summary": zod.string().nullish(),
+  "transcript": zod.array(zod.object({
+  "role": zod.enum(['agent', 'patient']),
+  "text": zod.string()
+})),
+  "hasRecording": zod.boolean(),
+  "error": zod.string().nullish(),
+  "terminationReason": zod.string().nullish(),
+  "extracted": zod.record(zod.string(), zod.unknown()).nullish(),
+  "runId": zod.int().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+export const GetPhoneCallParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const GetPhoneCallResponse = zod.object({
+  "id": zod.int(),
+  "status": zod.string(),
+  "phase": zod.enum(['scheduled', 'connecting', 'ringing', 'live', 'ended', 'missed', 'canceled', 'failed']),
+  "toPhone": zod.string(),
+  "purpose": zod.string().nullish(),
+  "language": zod.string(),
+  "languageLabel": zod.string(),
+  "scheduledAt": zod.coerce.date().nullish(),
+  "startedAt": zod.coerce.date().nullish(),
+  "endedAt": zod.coerce.date().nullish(),
+  "durationSec": zod.int().nullish(),
+  "costCents": zod.int().nullish(),
+  "account": zod.int().nullish().describe('Bolna account (1-3) that placed the call'),
+  "summary": zod.string().nullish(),
+  "transcript": zod.array(zod.object({
+  "role": zod.enum(['agent', 'patient']),
+  "text": zod.string()
+})),
+  "hasRecording": zod.boolean(),
+  "error": zod.string().nullish(),
+  "terminationReason": zod.string().nullish(),
+  "extracted": zod.record(zod.string(), zod.unknown()).nullish(),
+  "runId": zod.int().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+export const CancelPhoneCallParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const CancelPhoneCallResponse = zod.object({
+  "id": zod.int(),
+  "status": zod.string(),
+  "phase": zod.enum(['scheduled', 'connecting', 'ringing', 'live', 'ended', 'missed', 'canceled', 'failed']),
+  "toPhone": zod.string(),
+  "purpose": zod.string().nullish(),
+  "language": zod.string(),
+  "languageLabel": zod.string(),
+  "scheduledAt": zod.coerce.date().nullish(),
+  "startedAt": zod.coerce.date().nullish(),
+  "endedAt": zod.coerce.date().nullish(),
+  "durationSec": zod.int().nullish(),
+  "costCents": zod.int().nullish(),
+  "account": zod.int().nullish().describe('Bolna account (1-3) that placed the call'),
+  "summary": zod.string().nullish(),
+  "transcript": zod.array(zod.object({
+  "role": zod.enum(['agent', 'patient']),
+  "text": zod.string()
+})),
+  "hasRecording": zod.boolean(),
+  "error": zod.string().nullish(),
+  "terminationReason": zod.string().nullish(),
+  "extracted": zod.record(zod.string(), zod.unknown()).nullish(),
+  "runId": zod.int().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Bolna accounts (keys, agents, wallet, cooldowns) and recent calls
+ */
+export const GetAdminBolnaResponse = zod.object({
+  "enabled": zod.boolean(),
+  "toolsEnabled": zod.boolean(),
+  "publicUrl": zod.string().nullable(),
+  "accounts": zod.array(zod.object({
+  "slot": zod.int(),
+  "configured": zod.boolean(),
+  "agentId": zod.string().nullable(),
+  "wallet": zod.number().nullable(),
+  "concurrencyMax": zod.int().nullable(),
+  "coolingDown": zod.boolean(),
+  "cooldownUntil": zod.coerce.date().nullable(),
+  "lastError": zod.string().nullable(),
+  "lastOkAt": zod.coerce.date().nullable(),
+  "callsToday": zod.int()
+})),
+  "recentCalls": zod.array(zod.object({
+  "id": zod.int(),
+  "patientName": zod.string(),
+  "status": zod.string(),
+  "phase": zod.string(),
+  "account": zod.int().nullable(),
+  "durationSec": zod.int().nullable(),
+  "createdAt": zod.coerce.date(),
+  "error": zod.string().nullable()
+}))
+})
+
+
+/**
+ * @summary Re-create or update the PulseLine agent in every Bolna account and refresh wallets
+ */
+export const SyncAdminBolnaResponse = zod.object({
+  "enabled": zod.boolean(),
+  "toolsEnabled": zod.boolean(),
+  "publicUrl": zod.string().nullable(),
+  "accounts": zod.array(zod.object({
+  "slot": zod.int(),
+  "configured": zod.boolean(),
+  "agentId": zod.string().nullable(),
+  "wallet": zod.number().nullable(),
+  "concurrencyMax": zod.int().nullable(),
+  "coolingDown": zod.boolean(),
+  "cooldownUntil": zod.coerce.date().nullable(),
+  "lastError": zod.string().nullable(),
+  "lastOkAt": zod.coerce.date().nullable(),
+  "callsToday": zod.int()
+})),
+  "recentCalls": zod.array(zod.object({
+  "id": zod.int(),
+  "patientName": zod.string(),
+  "status": zod.string(),
+  "phase": zod.string(),
+  "account": zod.int().nullable(),
+  "durationSec": zod.int().nullable(),
+  "createdAt": zod.coerce.date(),
+  "error": zod.string().nullable()
+}))
+})
+
+

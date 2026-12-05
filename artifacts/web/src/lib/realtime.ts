@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
  * slow REST poll as a fallback, because proxies or networks can drop
  * websockets. The socket reconnects with backoff.
  */
-export type RealtimeEvent = { type: string; emergencyId?: number; offerId?: number; appointmentId?: number; status?: string };
+export type RealtimeEvent = { type: string; emergencyId?: number; offerId?: number; appointmentId?: number; callId?: number; phase?: string; status?: string };
 
 export function useRealtime(area: "patient" | "org", onEvent: (e: RealtimeEvent) => void, enabled = true) {
   const [connected, setConnected] = useState(false);

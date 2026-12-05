@@ -37,6 +37,7 @@ export default function AskScreen() {
           </AppText>
         </View>
         <IconButton testID="button-approvals" size={40} icon="check-square" badge={waiting || undefined} onPress={() => router.push('/approvals')} />
+        <IconButton testID="button-phone-calls" size={40} icon="phone-call" onPress={() => router.push('/calls')} />
         <IconButton testID="button-history" size={40} icon="clock" onPress={() => router.push('/conversations')} />
         {items.length ? <IconButton testID="button-new-chat" size={40} icon="edit-3" onPress={reset} /> : null}
       </View>

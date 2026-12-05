@@ -40,6 +40,8 @@ import type {
   Appointment,
   AppointmentDecision,
   AppointmentInput,
+  BolnaAdminStatus,
+  CallSetup,
   CareRequest,
   CareRequestInput,
   CareRequestUpdate,
@@ -86,6 +88,8 @@ import type {
   PatientProfile,
   PatientProfileUpdate,
   PatientSignupInput,
+  PhoneCall,
+  PhoneCallInput,
   PulseCard,
   RecordPagesInput,
   RecordUpdateInput,
@@ -8555,4 +8559,626 @@ export function useGetEvalRun<TData = Awaited<ReturnType<typeof getEvalRun>>, TE
 
 
 
+
+export const getGetCallSetupUrl = () => {
+
+
+
+
+  return `/api/calls/setup`
+}
+
+/**
+ * @summary Whether real phone calls are set up and if the patient's phone can be called
+ */
+export const getCallSetup = async ( options?: Parameters<typeof customFetch>[1]): Promise<CallSetup> => {
+
+  return customFetch<CallSetup>(getGetCallSetupUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCallSetupQueryKey = () => {
+    return [
+    `/api/calls/setup`
+    ] as const;
+    }
+
+
+export const getGetCallSetupQueryOptions = <TData = Awaited<ReturnType<typeof getCallSetup>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCallSetup>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCallSetupQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCallSetup>>> = ({ signal }) => getCallSetup({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCallSetup>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCallSetupQueryResult = NonNullable<Awaited<ReturnType<typeof getCallSetup>>>
+export type GetCallSetupQueryError = ErrorType<unknown>
+
+
+export function useGetCallSetup<TData = Awaited<ReturnType<typeof getCallSetup>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCallSetup>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCallSetup>>,
+          TError,
+          Awaited<ReturnType<typeof getCallSetup>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCallSetup<TData = Awaited<ReturnType<typeof getCallSetup>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCallSetup>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCallSetup>>,
+          TError,
+          Awaited<ReturnType<typeof getCallSetup>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCallSetup<TData = Awaited<ReturnType<typeof getCallSetup>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCallSetup>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Whether real phone calls are set up and if the patient's phone can be called
+ */
+
+export function useGetCallSetup<TData = Awaited<ReturnType<typeof getCallSetup>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCallSetup>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCallSetupQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListPhoneCallsUrl = () => {
+
+
+
+
+  return `/api/calls`
+}
+
+export const listPhoneCalls = async ( options?: Parameters<typeof customFetch>[1]): Promise<PhoneCall[]> => {
+
+  return customFetch<PhoneCall[]>(getListPhoneCallsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPhoneCallsQueryKey = () => {
+    return [
+    `/api/calls`
+    ] as const;
+    }
+
+
+export const getListPhoneCallsQueryOptions = <TData = Awaited<ReturnType<typeof listPhoneCalls>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPhoneCalls>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPhoneCallsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPhoneCalls>>> = ({ signal }) => listPhoneCalls({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPhoneCalls>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPhoneCallsQueryResult = NonNullable<Awaited<ReturnType<typeof listPhoneCalls>>>
+export type ListPhoneCallsQueryError = ErrorType<unknown>
+
+
+export function useListPhoneCalls<TData = Awaited<ReturnType<typeof listPhoneCalls>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPhoneCalls>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPhoneCalls>>,
+          TError,
+          Awaited<ReturnType<typeof listPhoneCalls>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPhoneCalls<TData = Awaited<ReturnType<typeof listPhoneCalls>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPhoneCalls>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPhoneCalls>>,
+          TError,
+          Awaited<ReturnType<typeof listPhoneCalls>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPhoneCalls<TData = Awaited<ReturnType<typeof listPhoneCalls>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPhoneCalls>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListPhoneCalls<TData = Awaited<ReturnType<typeof listPhoneCalls>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPhoneCalls>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPhoneCallsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreatePhoneCallUrl = () => {
+
+
+
+
+  return `/api/calls`
+}
+
+/**
+ * @summary Call the patient's phone now, or schedule a call (AI agent over Bolna)
+ */
+export const createPhoneCall = async (phoneCallInput: PhoneCallInput, options?: Parameters<typeof customFetch>[1]): Promise<PhoneCall> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PhoneCall>(getCreatePhoneCallUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(phoneCallInput)
+  }
+);}
+
+
+
+
+
+export const getCreatePhoneCallMutationKey = () => ['createPhoneCall'] as const;
+
+export const getCreatePhoneCallMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPhoneCall>>, TError,CreatePhoneCallMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPhoneCall>>, TError,CreatePhoneCallMutationVariables, TContext> => {
+
+const mutationKey = getCreatePhoneCallMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPhoneCall>>, CreatePhoneCallMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPhoneCall(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePhoneCallMutationResult = NonNullable<Awaited<ReturnType<typeof createPhoneCall>>>
+    export type CreatePhoneCallMutationBody = BodyType<PhoneCallInput>
+    export type CreatePhoneCallMutationError = ErrorType<unknown>
+    export type CreatePhoneCallMutationVariables = {data: BodyType<PhoneCallInput>}
+
+    /**
+ * @summary Call the patient's phone now, or schedule a call (AI agent over Bolna)
+ */
+export const useCreatePhoneCall = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPhoneCall>>, TError,CreatePhoneCallMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createPhoneCall>>,
+        TError,
+        CreatePhoneCallMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreatePhoneCallMutationOptions(options), queryClient);
+    }
+
+export const getGetPhoneCallUrl = (id: number,) => {
+
+
+
+
+  return `/api/calls/${id}`
+}
+
+export const getPhoneCall = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<PhoneCall> => {
+
+  return customFetch<PhoneCall>(getGetPhoneCallUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPhoneCallQueryKey = (id: number,) => {
+    return [
+    `/api/calls/${id}`
+    ] as const;
+    }
+
+
+export const getGetPhoneCallQueryOptions = <TData = Awaited<ReturnType<typeof getPhoneCall>>, TError = ErrorType<unknown>>(id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPhoneCall>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPhoneCallQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPhoneCall>>> = ({ signal }) => getPhoneCall(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPhoneCall>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPhoneCallQueryResult = NonNullable<Awaited<ReturnType<typeof getPhoneCall>>>
+export type GetPhoneCallQueryError = ErrorType<unknown>
+
+
+export function useGetPhoneCall<TData = Awaited<ReturnType<typeof getPhoneCall>>, TError = ErrorType<unknown>>(
+ id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPhoneCall>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPhoneCall>>,
+          TError,
+          Awaited<ReturnType<typeof getPhoneCall>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPhoneCall<TData = Awaited<ReturnType<typeof getPhoneCall>>, TError = ErrorType<unknown>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPhoneCall>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPhoneCall>>,
+          TError,
+          Awaited<ReturnType<typeof getPhoneCall>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPhoneCall<TData = Awaited<ReturnType<typeof getPhoneCall>>, TError = ErrorType<unknown>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPhoneCall>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetPhoneCall<TData = Awaited<ReturnType<typeof getPhoneCall>>, TError = ErrorType<unknown>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPhoneCall>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPhoneCallQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCancelPhoneCallUrl = (id: number,) => {
+
+
+
+
+  return `/api/calls/${id}/cancel`
+}
+
+export const cancelPhoneCall = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<PhoneCall> => {
+
+  return customFetch<PhoneCall>(getCancelPhoneCallUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelPhoneCallMutationKey = () => ['cancelPhoneCall'] as const;
+
+export const getCancelPhoneCallMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelPhoneCall>>, TError,CancelPhoneCallMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelPhoneCall>>, TError,CancelPhoneCallMutationVariables, TContext> => {
+
+const mutationKey = getCancelPhoneCallMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelPhoneCall>>, CancelPhoneCallMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelPhoneCall(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelPhoneCallMutationResult = NonNullable<Awaited<ReturnType<typeof cancelPhoneCall>>>
+
+    export type CancelPhoneCallMutationError = ErrorType<unknown>
+    export type CancelPhoneCallMutationVariables = {id: number}
+
+    export const useCancelPhoneCall = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelPhoneCall>>, TError,CancelPhoneCallMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelPhoneCall>>,
+        TError,
+        CancelPhoneCallMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelPhoneCallMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminBolnaUrl = () => {
+
+
+
+
+  return `/api/admin/bolna`
+}
+
+/**
+ * @summary Bolna accounts (keys, agents, wallet, cooldowns) and recent calls
+ */
+export const getAdminBolna = async ( options?: Parameters<typeof customFetch>[1]): Promise<BolnaAdminStatus> => {
+
+  return customFetch<BolnaAdminStatus>(getGetAdminBolnaUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminBolnaQueryKey = () => {
+    return [
+    `/api/admin/bolna`
+    ] as const;
+    }
+
+
+export const getGetAdminBolnaQueryOptions = <TData = Awaited<ReturnType<typeof getAdminBolna>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBolna>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminBolnaQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminBolna>>> = ({ signal }) => getAdminBolna({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminBolna>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminBolnaQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminBolna>>>
+export type GetAdminBolnaQueryError = ErrorType<unknown>
+
+
+export function useGetAdminBolna<TData = Awaited<ReturnType<typeof getAdminBolna>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBolna>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminBolna>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminBolna>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminBolna<TData = Awaited<ReturnType<typeof getAdminBolna>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBolna>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminBolna>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminBolna>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminBolna<TData = Awaited<ReturnType<typeof getAdminBolna>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBolna>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Bolna accounts (keys, agents, wallet, cooldowns) and recent calls
+ */
+
+export function useGetAdminBolna<TData = Awaited<ReturnType<typeof getAdminBolna>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminBolna>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminBolnaQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSyncAdminBolnaUrl = () => {
+
+
+
+
+  return `/api/admin/bolna/sync`
+}
+
+/**
+ * @summary Re-create or update the PulseLine agent in every Bolna account and refresh wallets
+ */
+export const syncAdminBolna = async ( options?: Parameters<typeof customFetch>[1]): Promise<BolnaAdminStatus> => {
+
+  return customFetch<BolnaAdminStatus>(getSyncAdminBolnaUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSyncAdminBolnaMutationKey = () => ['syncAdminBolna'] as const;
+
+export const getSyncAdminBolnaMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncAdminBolna>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof syncAdminBolna>>, TError,void, TContext> => {
+
+const mutationKey = getSyncAdminBolnaMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof syncAdminBolna>>, void> = () => {
+
+
+          return  syncAdminBolna(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SyncAdminBolnaMutationResult = NonNullable<Awaited<ReturnType<typeof syncAdminBolna>>>
+
+    export type SyncAdminBolnaMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Re-create or update the PulseLine agent in every Bolna account and refresh wallets
+ */
+export const useSyncAdminBolna = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncAdminBolna>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof syncAdminBolna>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSyncAdminBolnaMutationOptions(options), queryClient);
+    }
 

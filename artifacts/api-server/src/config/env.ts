@@ -38,6 +38,23 @@ export const env = {
   imagekitPublicKey: opt("IMAGEKIT_PUBLIC_KEY"),
   imagekitUrlEndpoint: opt("IMAGEKIT_URL_ENDPOINT")?.replace(/\/+$/, ""),
 
+  /**
+   * Bolna (real phone calls with an AI agent). Up to three accounts; when one
+   * is rate-limited, busy or out of credit the next one places the call.
+   */
+  bolnaKeys: [opt("BOLNA_API_KEY_1") ?? opt("BOLNA_API_KEY"), opt("BOLNA_API_KEY_2"), opt("BOLNA_API_KEY_3")]
+    .map((key, i) => (key ? { slot: i + 1, key } : null))
+    .filter((k): k is { slot: number; key: string } => k !== null),
+  /** Optional ElevenLabs voice id for phone calls (defaults to a multilingual Indian voice). */
+  bolnaVoiceId: opt("BOLNA_VOICE_ID"),
+  bolnaVoiceName: opt("BOLNA_VOICE_NAME"),
+  /**
+   * Public https base URL of this deployment (for example https://pulseline.example.com).
+   * Only needed so Bolna can reach PulseLine during a call (live tools + status webhook).
+   * Without it calls still work: PulseLine polls Bolna for results.
+   */
+  publicUrl: opt("PULSELINE_PUBLIC_URL")?.replace(/\/+$/, ""),
+
   /** Set to "false" to disable the in-process background worker. */
   workerEnabled: opt("WORKER_ENABLED") !== "false",
   /** Set to "false" to skip demo data seeding on an empty database. */
@@ -56,6 +73,7 @@ export function serviceStatus(): ServiceInfo[] {
     { name: "Deepgram", configured: !!env.deepgramApiKey, purpose: "Voice: speech-to-text and text-to-speech", envVar: "DEEPGRAM_API_KEY" },
     { name: "Pinecone", configured: !!env.pineconeApiKey, purpose: "Vector search over health records (falls back to keyword search)", envVar: "PINECONE_API_KEY" },
     { name: "ImageKit", configured: !!(env.imagekitPrivateKey && env.imagekitUrlEndpoint), purpose: "Stores report photos and PDFs (falls back to the database)", envVar: "IMAGEKIT_PRIVATE_KEY" },
+    { name: "Bolna phone calls", configured: env.bolnaKeys.length > 0, purpose: `Real AI phone calls (${env.bolnaKeys.length}/3 accounts set)`, envVar: "BOLNA_API_KEY_1" },
     { name: "Admin password", configured: !!env.adminPassword, purpose: "Required to enable production mode", envVar: "PULSELINE_ADMIN_PASSWORD" },
     { name: "Session secret", configured: !env.sessionSecretIsDefault, purpose: "Signs login sessions", envVar: "SESSION_SECRET" },
   ];

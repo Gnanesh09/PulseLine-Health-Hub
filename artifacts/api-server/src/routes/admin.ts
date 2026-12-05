@@ -27,6 +27,10 @@ import { MODEL_CATALOG, modelInfo, VISION_POOL } from "../ai/models";
 import { chatCapable, listGroqModels } from "../ai/groqModels";
 import { getModelState } from "../ai/groq";
 import { enqueue } from "../worker/queue";
+import { bolnaAgentsTable, phoneCallsTable } from "@workspace/db";
+import { slotState } from "../services/bolna/client";
+import { ensureAgent, refreshAccountInfo } from "../services/bolna/agent";
+import { callsPerSlot, phaseOf } from "../services/bolna/calls";
 
 const router: IRouter = Router();
 router.use("/admin", requireArea("admin"));
@@ -361,6 +365,67 @@ router.get("/admin/evals/:id", async (req, res): Promise<void> => {
   if (!run) throw notFound("Eval run not found");
   const cases = await db.select().from(evalCasesTable).where(eq(evalCasesTable.evalRunId, run.id)).orderBy(asc(evalCasesTable.id));
   res.json({ run: evalDto(run), cases });
+});
+
+// ---------- Bolna phone calls ----------
+async function bolnaStatus() {
+  const agents = await db.select().from(bolnaAgentsTable);
+  const perSlot = await callsPerSlot();
+  const configured = new Set(env.bolnaKeys.map((k) => k.slot));
+  const recent = await db
+    .select({ c: phoneCallsTable, name: usersTable.name })
+    .from(phoneCallsTable)
+    .leftJoin(usersTable, eq(usersTable.id, phoneCallsTable.patientId))
+    .orderBy(desc(phoneCallsTable.createdAt))
+    .limit(15);
+  return {
+    enabled: configured.size > 0,
+    toolsEnabled: !!env.publicUrl,
+    publicUrl: env.publicUrl ?? null,
+    accounts: [1, 2, 3].map((slot) => {
+      const a = agents.find((r) => r.slot === slot);
+      const st = slotState(slot);
+      const cooling = st.cooldownUntil > Date.now();
+      return {
+        slot,
+        configured: configured.has(slot),
+        agentId: configured.has(slot) ? (a?.agentId ?? null) : null,
+        wallet: a?.walletCredits != null ? Number(a.walletCredits) : null,
+        concurrencyMax: a?.concurrencyMax ?? null,
+        coolingDown: cooling,
+        cooldownUntil: cooling ? new Date(st.cooldownUntil).toISOString() : null,
+        lastError: st.lastError ?? a?.lastError ?? null,
+        lastOkAt: st.lastOkAt ? new Date(st.lastOkAt).toISOString() : null,
+        callsToday: perSlot.get(slot) ?? 0,
+      };
+    }),
+    recentCalls: recent.map(({ c, name }) => ({
+      id: c.id,
+      patientName: name ?? "Patient",
+      status: c.status,
+      phase: phaseOf(c.status),
+      account: c.keySlot,
+      durationSec: c.durationSec,
+      createdAt: iso(c.createdAt)!,
+      error: c.error,
+    })),
+  };
+}
+
+router.get("/admin/bolna", async (_req, res): Promise<void> => {
+  res.json(await bolnaStatus());
+});
+
+router.post("/admin/bolna/sync", async (req, res): Promise<void> => {
+  for (const { slot } of env.bolnaKeys) {
+    try {
+      await ensureAgent(slot, true);
+      await refreshAccountInfo(slot);
+    } catch (err) {
+      req.log.warn({ slot, err: String(err) }, "Bolna sync failed for account");
+    }
+  }
+  res.json(await bolnaStatus());
 });
 
 export default router;
